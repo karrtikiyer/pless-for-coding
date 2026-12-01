@@ -59,10 +59,12 @@
 #   --temperature 1.0 -> temp_p0.9_think_t1.0_t1.0.jsonl) and renyi_k0.35 (--method pless_renyi --renyi-k
 #   0.35 --temperature 1.0 -> pless_renyi_think_t1.0_k0.35_t1.0.jsonl) and pless_effk (vLLM-only variant WITH
 #   the min-2 floor: --method pless_effk --temperature 1.0 -> pless_effk_think_t1.0_t1.0.jsonl; its gate also
-#   requires register() in the runner); anything else STOPs. A non-default
+#   requires register() in the runner) and pless_min2 (vLLM-only variant: plain p-less threshold sum p_i^2 WITH
+#   the min-2 floor: --method pless_min2 --temperature 1.0 -> pless_min2_think_t1.0_t1.0.jsonl; register() gate
+#   as for pless_effk); anything else STOPs. A non-default
 #   arm appends "_<arm>" after the model tag to the default RESULTS_ROOT / SMOKE_RESULTS_ROOT, the launcher
 #   log + lock, the launch dir and the wrapper logs; its gate checks the runner has the method and the run
-#   script has the exact arm_args line (the effk register() gate applies to the effk arm only); the
+#   script has the exact arm_args line (the register() gate applies to the vLLM-only variant arms only); the
 #   integrity/merge commands get --method <method> --filename <output file>; the manifest gets method /
 #   output_file. The busy-process gate is arm/model-neutral: any CF-748 run blocks any other launch.
 # Test hooks: GPU2_LAUNCHER_DETACHED=1 (stay in foreground), PGREP_SCOPE (regex prefix for every
@@ -105,6 +107,7 @@ case "$ARM" in   # allow-list; METHOD / OUT_FILE = what bench.apps.runner (_meth
   topp0.9)            METHOD="temp";               OUT_FILE="temp_p0.9_think_t1.0_t1.0.jsonl" ;;
   renyi_k0.35)        METHOD="pless_renyi";        OUT_FILE="pless_renyi_think_t1.0_k0.35_t1.0.jsonl" ;;
   pless_effk)         METHOD="pless_effk";         OUT_FILE="pless_effk_think_t1.0_t1.0.jsonl" ;;
+  pless_min2)         METHOD="pless_min2";         OUT_FILE="pless_min2_think_t1.0_t1.0.jsonl" ;;
   *)                  ARM_OK=0; METHOD=""; OUT_FILE="" ;;
 esac
 FILE_ARG=""                    # extra cf748_merge_validate.py arg (its default filename only fits plain methods)
@@ -153,7 +156,7 @@ mkdir -p "$LOG_DIR" || { echo "cannot create $LOG_DIR" >&2; exit 2; }
 [[ "$MODEL" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] \
   || stop "MODEL must match ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+\$ (an HF 'org/name' id; got '$MODEL')"
 # ARM selects the run script's arm (ARMS=) and reaches paths: only the allow-listed arms are accepted.
-(( ARM_OK )) || stop "ARM must be one of: pless_effk_nofloor (default) topp0.9 renyi_k0.35 pless_effk (got '$ARM')"
+(( ARM_OK )) || stop "ARM must be one of: pless_effk_nofloor (default) topp0.9 renyi_k0.35 pless_effk pless_min2 (got '$ARM')"
 [[ "$DRY_RUN" == 0 || "$DRY_RUN" == 1 ]] || stop "DRY_RUN must be 0 or 1 (got '$DRY_RUN')"
 [[ "$SMOKE" == 0 || "$SMOKE" == 1 ]] || stop "SMOKE must be 0 or 1 (got '$SMOKE')"
 [[ "$SMOKE_GPU" == 0 || "$SMOKE_GPU" == 1 ]] || stop "SMOKE_GPU must be 0 or 1 (got '$SMOKE_GPU')"
@@ -247,9 +250,10 @@ else
     topp0.9)     arm_line='topp*)      echo "--method temp --top-p ${1#topp} --top-k 0 --temperature 1.0" ;;' ;;
     renyi_k0.35) arm_line='renyi_k*)   echo "--method pless_renyi --renyi-k ${1#renyi_k} --temperature 1.0" ;;' ;;
     pless_effk)  arm_line='pless_effk) echo "--method pless_effk --temperature 1.0" ;;' ;;
+    pless_min2)  arm_line='pless_min2) echo "--method pless_min2 --temperature 1.0" ;;' ;;
   esac
   grep -q "\"$METHOD\"" "$REPO/$RUNNER" || stop "runner lacks method '$METHOD' (arm $ARM) -- refusing to launch"
-  if [[ "$ARM" == "pless_effk" ]]; then   # vLLM-only variant: needs register(), like the default effk arm
+  if [[ "$ARM" == "pless_effk" || "$ARM" == "pless_min2" ]]; then   # vLLM-only variants: need register(), like the default effk arm
     grep -q "register()" "$REPO/$RUNNER" || stop "runner lacks register() (arm $ARM, vLLM-only variant) -- old code, refusing to launch"
     log "runner has method $METHOD + register()"
   fi

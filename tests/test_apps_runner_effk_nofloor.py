@@ -23,6 +23,7 @@ import pytest
 
 VARIANT = "pless_effk_nofloor"
 FLOOR = "pless_effk"   # effective-support top-k WITH the min-2 floor
+MIN2 = "pless_min2"    # plain p-less threshold (sum p^2) WITH the min-2 floor
 BASE = ["bench.apps", "--model", "Qwen/Qwen3-8B", "--source", "CODEFORCES", "--difficulty", "interview",
         "--temperature", "1.0", "--enable-thinking"]
 OLD_CHOICES_TAIL = ["temp", "split", "pless_alpha", "pless_renyi"]
@@ -41,20 +42,20 @@ def _method_choices():
 
 # ---------------------------------------------------------------- parser
 def test_old_choices_unchanged_and_variants_appended():
-    # Scope (2026-12): pless_effk_nofloor, then pless_effk (floor-vs-no-floor comparison), appended in
-    # that order AFTER every pre-existing choice.
+    # Scope (2026-12): pless_effk_nofloor, then pless_effk (floor-vs-no-floor comparison), then pless_min2
+    # (plain p-less threshold + min-2 floor), appended in that order AFTER every pre-existing choice.
     from bench.sampler_bridge import SAMPLERS
     choices = _method_choices()
     old = list(SAMPLERS.keys()) + OLD_CHOICES_TAIL
     assert choices[:len(old)] == old
-    assert choices[len(old):] == [VARIANT, FLOOR]
+    assert choices[len(old):] == [VARIANT, FLOOR, MIN2]
 
 
 def test_only_the_needed_variants_are_exposed():
     # bench.pless_variants_vllm imports torch at module import time, so the runner does not derive
     # its choices from VARIANTS_VLLM; only the names needed for this experiment are added.
     choices = _method_choices()
-    for other in ("pless_min2", "pless_topmass", "pless_topmass_nofloor", "pless_top1half",
+    for other in ("pless_topmass", "pless_topmass_nofloor", "pless_top1half",
                   "pless_gini", "pless_gini_nofloor"):
         assert other not in choices
 
@@ -467,3 +468,139 @@ def test_floor_and_nofloor_agree_when_effective_support_is_at_least_two():
     fl = pless_effk_mask_logits(logits.clone())
     assert torch.equal(torch.isfinite(nf), torch.isfinite(fl))
     assert torch.isfinite(fl).sum().item() == 3
+
+
+# ---------------------------------------------------------------- pless_min2 (sum p^2 threshold + min-2 floor): same contract
+def test_parser_accepts_min2_variant_with_vllm(monkeypatch):
+    monkeypatch.setattr(sys, "argv", BASE + ["--backend", "vllm", "--method", MIN2, "--seed", "42"])
+    from bench.apps.runner import parse_args
+    a = parse_args()
+    assert a.method == MIN2 and a.seed == 42 and a.backend == "vllm"
+
+
+@pytest.mark.parametrize("backend", [["--backend", "hf"], []], ids=["hf", "default"])
+def test_hf_backend_with_min2_variant_rejected_clearly(monkeypatch, capsys, backend):
+    monkeypatch.setattr(sys, "argv", BASE + backend + ["--method", MIN2])
+    from bench.apps.runner import parse_args
+    with pytest.raises(SystemExit) as ei:
+        parse_args()
+    assert ei.value.code == 2
+    err = capsys.readouterr().err
+    assert MIN2 in err and "--backend vllm" in err
+
+
+def test_method_key_for_min2_variant(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "argv", BASE + ["--backend", "vllm", "--method", MIN2])
+    from bench.apps.runner import _method_key, _output_path, parse_args
+    key = _method_key(parse_args())
+    assert key == f"{MIN2}_think_t1.0"
+    assert _output_path(str(tmp_path), "Qwen/Qwen3-8B", "CODEFORCES", "interview", key, 1.0).name \
+        == "pless_min2_think_t1.0_t1.0.jsonl"
+
+
+def test_register_called_before_load_engine_for_min2_variant(monkeypatch, tmp_path):
+    events: list[str] = []
+    _install_fakes(monkeypatch, events, name=MIN2)
+    _run_main(monkeypatch, tmp_path, ["--backend", "vllm", "--method", MIN2])
+    assert events == ["register", "load_engine"]
+
+
+def test_min2_variant_not_registered_fails_loud_before_engine(monkeypatch, tmp_path):
+    events: list[str] = []
+    _install_fakes(monkeypatch, events, register_adds=False)
+    monkeypatch.setattr(sys, "argv", BASE + ["--results-dir", str(tmp_path), "--backend", "vllm", "--method", MIN2])
+    from bench.apps import runner
+    with pytest.raises(SystemExit) as ei:
+        runner.main()
+    assert MIN2 in str(ei.value) and "not registered" in str(ei.value)
+    assert events == ["register"]
+
+
+def test_e2e_min2_seed_reaches_every_task_sampling_params(e2e, capsys):
+    state, run, gv = e2e
+    path, recs = run(["--method", MIN2, "--seed", "42"])
+    out = capsys.readouterr().out
+    assert ("[sampler] method=pless_min2 -> logits fn "
+            "bench.pless_variants_vllm.pless_min2_mask_logits") in out
+    assert path.name == "pless_min2_think_t1.0_t1.0.jsonl"
+    assert MIN2 in state["dispatch_at_engine_init"]
+    assert len(state["sps"]) == 3
+    for sp in state["sps"]:
+        assert sp.seed == 42
+        assert sp.n == 10 and sp.max_tokens == 8192
+        assert (sp.temperature, sp.top_p, sp.top_k) == (1.0, 1.0, -1)
+        cfg = sp.extra_args["pless_split"]
+        assert cfg["sampler_think"] == cfg["sampler_code"] == MIN2
+        assert cfg["t_think"] == cfg["t_code"] == 1.0
+    assert [r["task_id"] for r in recs] == [11, 22, 33]
+    assert all(r["method"] == MIN2 and "seed" not in r for r in recs)
+
+
+def test_min2_variant_aborts_after_three_consecutive_task_errors(e2e):
+    state, _, _ = e2e
+    state["pids"] = (11, 22, 33, 44, 55)
+    state["fail_pids"] = {11, 22, 33, 44, 55}
+    with pytest.raises(SystemExit) as ei:
+        state["run_raw"](["--method", MIN2, "--seed", "42"])
+    assert ei.value.code not in (0, None) and "3 consecutive" in str(ei.value)
+    assert len(state["sps"]) == 3 and _records(state) == []
+
+
+def test_min2_variant_zero_records_written_exits_nonzero(e2e):
+    state, _, _ = e2e
+    state["pids"] = (11, 22)
+    state["fail_pids"] = {11, 22}
+    with pytest.raises(SystemExit) as ei:
+        state["run_raw"](["--method", MIN2])
+    assert ei.value.code not in (0, None) and "0 records" in str(ei.value)
+
+
+# ---------------------------------------------------------------- pless_min2 numerics (CPU; pin pre-existing behaviour)
+def _plain_pless_keep(probs):
+    """Plain threshold p-less survivor set: keep i iff p_i >= sum p^2."""
+    return ~(probs < probs.square().sum(dim=-1, keepdim=True))
+
+
+def test_min2_keeps_top2_when_only_one_token_passes_threshold():
+    import torch
+    from bench.pless_variants_vllm import pless_min2_mask_logits
+    # probs [0.9, 0.06, 0.04]: sum p^2 = 0.8152 -> only the argmax passes the plain threshold.
+    probs = torch.tensor([[0.9, 0.06, 0.04]])
+    assert _plain_pless_keep(probs).sum().item() == 1
+    out = pless_min2_mask_logits(probs.log())
+    assert torch.isfinite(out).tolist() == [[True, True, False]]
+
+
+def test_min2_identical_to_plain_pless_when_two_or_more_pass():
+    import torch
+    from bench.pless_variants_vllm import pless_min2_mask_logits
+    # probs [0.35, 0.3, 0.2, 0.1, 0.05]: sum p^2 = 0.255 -> 2 survivors (0.35, 0.3); floor is a no-op.
+    probs = torch.tensor([[0.35, 0.3, 0.2, 0.1, 0.05]])
+    keep = _plain_pless_keep(probs)
+    assert keep.sum().item() == 2
+    logits = probs.log()
+    out = pless_min2_mask_logits(logits.clone())
+    assert torch.equal(torch.isfinite(out), keep)
+    assert torch.equal(out[keep], logits[keep])   # survivors' logits untouched
+
+
+def test_min2_matches_hf_reference_support_on_random_rows():
+    """Survivor set == support of p_less_variants/pless_min2.py (HF zeroes pruned probs in place)."""
+    import torch
+    from bench.pless_variants_vllm import pless_min2_mask_logits
+    from p_less_variants.pless_min2 import p_less_min2_decode
+    g = torch.Generator().manual_seed(0)
+    # Mix of flat and peaked rows so both the floor and the no-floor branch are exercised.
+    logits = torch.cat([torch.randn(32, 50, generator=g),
+                        torch.randn(32, 50, generator=g) * 8.0], dim=0)
+    probs = torch.softmax(logits.float(), dim=-1)
+    hf_probs = probs.clone()
+    torch.manual_seed(0)
+    tok = p_less_min2_decode(hf_probs)
+    hf_support = hf_probs > 0
+    vl_support = torch.isfinite(pless_min2_mask_logits(logits.clone()))
+    assert torch.equal(vl_support, hf_support)
+    assert (vl_support.sum(dim=-1) >= 2).all()
+    assert vl_support.gather(-1, tok).all()   # every HF draw lands inside the vLLM survivor set
+    n_floor = (_plain_pless_keep(probs).sum(dim=-1) < 2).sum().item()
+    assert 0 < n_floor < logits.size(0)       # both branches actually covered

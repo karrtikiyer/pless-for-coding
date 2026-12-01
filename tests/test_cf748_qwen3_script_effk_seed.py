@@ -48,6 +48,7 @@ GOLDEN_MULTI_ARM = (
     "renyi_k0.05 rec topp0.7 topp0.75 topp0.8 topp0.85 topp0.9 topp0.95 temp")
 EFFK = PRE + "--method pless_effk_nofloor --temperature 1.0"
 EFFK_FLOOR = PRE + "--method pless_effk --temperature 1.0"
+MIN2 = PRE + "--method pless_min2 --temperature 1.0"
 
 
 def _exe(path: Path, body: str) -> None:
@@ -112,6 +113,28 @@ def test_effk_floor_arm_line_spelled_like_nofloor():
     text = SCRIPT.read_text()
     assert '    pless_effk) echo "--method pless_effk --temperature 1.0" ;;\n' in text
     assert '    pless_effk_nofloor) echo "--method pless_effk_nofloor --temperature 1.0" ;;\n' in text
+
+
+def test_min2_arm(tmp_path):
+    lines, _ = _run(tmp_path, ARMS="pless_min2")
+    assert lines == [MIN2]
+
+
+def test_min2_and_effk_arms_distinct_with_seed(tmp_path):
+    lines, _ = _run(tmp_path, SEED="42", ARMS="pless_min2 pless_effk pless_effk_nofloor pless")
+    assert lines == [MIN2 + " --seed 42", EFFK_FLOOR + " --seed 42", EFFK + " --seed 42",
+                     GOLDEN_DEFAULT_ARMS[0] + " --seed 42"]
+
+
+def test_min2_arm_line_spelled_like_effk():
+    text = SCRIPT.read_text()
+    assert '    pless_min2) echo "--method pless_min2 --temperature 1.0" ;;\n' in text
+    assert '    pless_effk) echo "--method pless_effk --temperature 1.0" ;;\n' in text
+
+
+def test_min2_arm_not_in_default_arms(tmp_path):
+    lines, _ = _run(tmp_path)
+    assert lines == GOLDEN_DEFAULT_ARMS and not any("pless_min2" in l for l in lines)
 
 
 def test_seed_appended_to_every_arm_and_nothing_else_changes(tmp_path):

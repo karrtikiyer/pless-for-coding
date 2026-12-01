@@ -27,7 +27,8 @@
 #   to every generation command — the output records do NOT store it, so log it in the run manifest).
 # Extra arm (not in the default set): pless_effk_nofloor (vLLM-only variant from bench.pless_variants_vllm,
 #   single-arm path only; e.g. ARMS=pless_effk_nofloor SEED=42). Likewise pless_effk (same rank-cut WITH the
-#   min-2 floor; ARMS=pless_effk SEED=42).
+#   min-2 floor; ARMS=pless_effk SEED=42). Likewise pless_min2 (plain p-less threshold sum p_i^2 WITH the
+#   min-2 floor; ARMS=pless_min2 SEED=42).
 #
 # MULTI_ARM=1 opt-in: all arms run in ONE Python process with ONE vLLM engine so
 # vLLM's prefix cache is reused across arms sharing the same prompt. ~10-20%
@@ -81,6 +82,7 @@ arm_args() {
     temp)       echo "--method temp --temperature 1.0" ;;
     pless_effk_nofloor) echo "--method pless_effk_nofloor --temperature 1.0" ;;
     pless_effk) echo "--method pless_effk --temperature 1.0" ;;
+    pless_min2) echo "--method pless_min2 --temperature 1.0" ;;
     *) echo "unknown arm '$1'" >&2; return 1 ;;
   esac
 }

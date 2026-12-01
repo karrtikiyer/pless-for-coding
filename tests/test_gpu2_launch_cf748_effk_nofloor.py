@@ -48,6 +48,7 @@ if [[ "$1" == "-m" && "$2" == "bench.apps" ]]; then
     temp)        fname="temp_p${topp}_think_t1.0_t1.0.jsonl"; extra=", \"top_p\": $topp, \"top_k\": 0" ;;
     pless_renyi) fname="pless_renyi_think_t1.0_k${rk}_t1.0.jsonl"; extra=", \"renyi_k\": $rk" ;;
     pless_effk)  fname="pless_effk_think_t1.0_t1.0.jsonl"; extra="" ;;
+    pless_min2)  fname="pless_min2_think_t1.0_t1.0.jsonl"; extra="" ;;
     *)           method="pless_effk_nofloor"; fname="pless_effk_nofloor_think_t1.0_t1.0.jsonl"; extra="" ;;
   esac
   sleep "${STUB_SLEEP:-0}"
@@ -674,8 +675,11 @@ NEW_ARMS = {
                     "--method pless_renyi --renyi-k 0.35 --temperature 1.0"),
     # vLLM-only variant WITH the min-2 floor (floor-vs-no-floor comparison against the default arm).
     "pless_effk": ("pless_effk", "pless_effk_think_t1.0_t1.0.jsonl", "--method pless_effk --temperature 1.0"),
+    # vLLM-only variant: plain p-less threshold (sum p^2) WITH the min-2 floor.
+    "pless_min2": ("pless_min2", "pless_min2_think_t1.0_t1.0.jsonl", "--method pless_min2 --temperature 1.0"),
 }
 BUILTIN_ARMS = ("topp0.9", "renyi_k0.35")   # built-in methods: no register() needed
+VARIANT_ARMS = ("pless_effk", "pless_min2")  # vLLM-only variants: register() gate applies
 MODELS = {"qwen": ({}, "", "Qwen--Qwen3-8B"),
           "deepseek": ({"MODEL": DS_MODEL, "MAX_MODEL_LEN": "40960"}, f"_{DS_SLUG}", DS_DIR)}
 
@@ -809,6 +813,7 @@ def test_new_arm_does_not_need_effk_in_runner(env):
     ("topp0.9", '"temp"', '"tmp"'),
     ("renyi_k0.35", '"pless_renyi"', '"pless_renyi_x"'),
     ("pless_effk", '"pless_effk"', '"pless_effk_x"'),
+    ("pless_min2", '"pless_min2"', '"pless_min2_x"'),
 ])
 def test_new_arm_gate_runner_lacks_method(env, arm, old, new):
     p = env["repo"] / "bench/apps/runner.py"
@@ -827,6 +832,8 @@ def test_new_arm_gate_runner_lacks_method(env, arm, old, new):
     ("renyi_k0.35", "--renyi-k ${1#renyi_k} --temperature 1.0", "--renyi-k ${1#renyi_k} --temperature 0.6"),
     ("pless_effk", 'pless_effk) echo', 'pless_effkx) echo'),
     ("pless_effk", "--method pless_effk --temperature 1.0", "--method pless_effk --temperature 0.6"),
+    ("pless_min2", 'pless_min2) echo', 'pless_min2x) echo'),
+    ("pless_min2", "--method pless_min2 --temperature 1.0", "--method pless_min2 --temperature 0.6"),
 ])
 def test_new_arm_gate_run_script_arm_args(env, arm, old, new):
     p = env["repo"] / "run_cf748_apps_qwen3.sh"
@@ -903,13 +910,14 @@ def test_running_new_arm_job_blocks_effk_launch(env, cmd):
 
 
 # ---------------------------------------------------------------- pless_effk arm: the register() gate applies to it too
-def test_effk_floor_arm_gate_runner_lacks_register(env):
-    """pless_effk is a vLLM-only variant: like the default effk arm it needs register() in the runner."""
+@pytest.mark.parametrize("arm", VARIANT_ARMS)
+def test_effk_floor_arm_gate_runner_lacks_register(env, arm):
+    """pless_effk / pless_min2 are vLLM-only variants: like the default effk arm they need register()."""
     p = env["repo"] / "bench/apps/runner.py"
     p.write_text(p.read_text().replace("register()", "regstr()"))
     _git(env["repo"], "commit", "-qam", "runner without register()")
-    r = _run(env["env"], DRY_RUN="1", ARM="pless_effk", EXPECT_RUNNER_SHA256=_sha(p))
-    log = _arm_qlog(env["repo"], "", "pless_effk").read_text()
+    r = _run(env["env"], DRY_RUN="1", ARM=arm, EXPECT_RUNNER_SHA256=_sha(p))
+    log = _arm_qlog(env["repo"], "", arm).read_text()
     assert r.returncode != 0 and "STOP:" in log and "register()" in log and "nothing launched" in log, log
     _assert_nothing_launched(env)
     for arm in BUILTIN_ARMS:   # built-in arms are unaffected by a missing register()
@@ -917,23 +925,27 @@ def test_effk_floor_arm_gate_runner_lacks_register(env):
         assert r.returncode == 0, _arm_qlog(env["repo"], "", arm).read_text()
 
 
-def test_effk_floor_arm_gate_spawn_refused(env):
-    r = _run(env["env"], DRY_RUN="1", ARM="pless_effk", VLLM_WORKER_MULTIPROC_METHOD="spawn")
-    log = _arm_qlog(env["repo"], "", "pless_effk").read_text()
+@pytest.mark.parametrize("arm", VARIANT_ARMS)
+def test_effk_floor_arm_gate_spawn_refused(env, arm):
+    r = _run(env["env"], DRY_RUN="1", ARM=arm, VLLM_WORKER_MULTIPROC_METHOD="spawn")
+    log = _arm_qlog(env["repo"], "", arm).read_text()
     assert r.returncode != 0 and "STOP:" in log and "spawn" in log, log
     _assert_nothing_launched(env)
 
 
-def test_effk_floor_arm_logs_register_gate(env):
-    r = _run(env["env"], DRY_RUN="1", ARM="pless_effk")
-    log = _arm_qlog(env["repo"], "", "pless_effk").read_text()
+@pytest.mark.parametrize("arm", VARIANT_ARMS)
+def test_effk_floor_arm_logs_register_gate(env, arm):
+    r = _run(env["env"], DRY_RUN="1", ARM=arm)
+    log = _arm_qlog(env["repo"], "", arm).read_text()
     assert r.returncode == 0, log
-    assert "runner has method pless_effk + register()" in log, log
+    assert f"runner has method {arm} + register()" in log, log
 
 
-def test_rejection_message_lists_effk_floor_arm(env):
-    r = _run(env["env"], DRY_RUN="1", ARM="pless_min2")
+@pytest.mark.parametrize("bad", ["pless_topmass", "pless_gini_nofloor", "pless_min2x", "pless_min"])
+def test_rejection_message_lists_effk_floor_arm(env, bad):
+    r = _run(env["env"], DRY_RUN="1", ARM=bad)
     logs = "".join(p.read_text() for p in env["repo"].glob("logs/*.log"))
     assert r.returncode != 0
-    assert "ARM must be one of: pless_effk_nofloor (default) topp0.9 renyi_k0.35 pless_effk (got 'pless_min2')" in logs, logs
+    assert ("ARM must be one of: pless_effk_nofloor (default) topp0.9 renyi_k0.35 pless_effk pless_min2 "
+            f"(got '{bad}')") in logs, logs
     _assert_nothing_launched(env)
