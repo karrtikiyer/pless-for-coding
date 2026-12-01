@@ -47,6 +47,7 @@ GOLDEN_MULTI_ARM = (
     "--results-dir RES --arms pless pless_norm renyi_k1.6 renyi_k0.8 renyi_k0.4 renyi_k0.2 renyi_k0.1 "
     "renyi_k0.05 rec topp0.7 topp0.75 topp0.8 topp0.85 topp0.9 topp0.95 temp")
 EFFK = PRE + "--method pless_effk_nofloor --temperature 1.0"
+EFFK_FLOOR = PRE + "--method pless_effk --temperature 1.0"
 
 
 def _exe(path: Path, body: str) -> None:
@@ -94,6 +95,23 @@ def test_empty_seed_is_unset(tmp_path):
 def test_effk_nofloor_arm(tmp_path):
     lines, _ = _run(tmp_path, ARMS="pless_effk_nofloor")
     assert lines == [EFFK]
+
+
+def test_effk_floor_arm(tmp_path):
+    lines, _ = _run(tmp_path, ARMS="pless_effk")
+    assert lines == [EFFK_FLOOR]
+
+
+def test_effk_floor_and_nofloor_arms_distinct_with_seed(tmp_path):
+    lines, _ = _run(tmp_path, SEED="42", ARMS="pless_effk pless_effk_nofloor pless pless_norm")
+    assert lines == [EFFK_FLOOR + " --seed 42", EFFK + " --seed 42",
+                     GOLDEN_DEFAULT_ARMS[0] + " --seed 42", GOLDEN_DEFAULT_ARMS[1] + " --seed 42"]
+
+
+def test_effk_floor_arm_line_spelled_like_nofloor():
+    text = SCRIPT.read_text()
+    assert '    pless_effk) echo "--method pless_effk --temperature 1.0" ;;\n' in text
+    assert '    pless_effk_nofloor) echo "--method pless_effk_nofloor --temperature 1.0" ;;\n' in text
 
 
 def test_seed_appended_to_every_arm_and_nothing_else_changes(tmp_path):

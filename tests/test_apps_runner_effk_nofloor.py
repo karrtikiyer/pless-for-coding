@@ -22,6 +22,7 @@ import types
 import pytest
 
 VARIANT = "pless_effk_nofloor"
+FLOOR = "pless_effk"   # effective-support top-k WITH the min-2 floor
 BASE = ["bench.apps", "--model", "Qwen/Qwen3-8B", "--source", "CODEFORCES", "--difficulty", "interview",
         "--temperature", "1.0", "--enable-thinking"]
 OLD_CHOICES_TAIL = ["temp", "split", "pless_alpha", "pless_renyi"]
@@ -39,19 +40,22 @@ def _method_choices():
 
 
 # ---------------------------------------------------------------- parser
-def test_old_choices_unchanged_and_variant_appended():
+def test_old_choices_unchanged_and_variants_appended():
+    # Scope (2026-12): pless_effk_nofloor, then pless_effk (floor-vs-no-floor comparison), appended in
+    # that order AFTER every pre-existing choice.
     from bench.sampler_bridge import SAMPLERS
     choices = _method_choices()
     old = list(SAMPLERS.keys()) + OLD_CHOICES_TAIL
     assert choices[:len(old)] == old
-    assert choices[len(old):] == [VARIANT]
+    assert choices[len(old):] == [VARIANT, FLOOR]
 
 
-def test_only_the_needed_variant_is_exposed():
+def test_only_the_needed_variants_are_exposed():
     # bench.pless_variants_vllm imports torch at module import time, so the runner does not derive
-    # its choices from VARIANTS_VLLM; only the one name needed for this experiment is added.
+    # its choices from VARIANTS_VLLM; only the names needed for this experiment are added.
     choices = _method_choices()
-    for other in ("pless_effk", "pless_min2", "pless_topmass", "pless_gini_nofloor"):
+    for other in ("pless_min2", "pless_topmass", "pless_topmass_nofloor", "pless_top1half",
+                  "pless_gini", "pless_gini_nofloor"):
         assert other not in choices
 
 
@@ -90,7 +94,7 @@ def _fake_effk_fn(logits):
     return logits
 
 
-def _install_fakes(monkeypatch, events, register_adds=True):
+def _install_fakes(monkeypatch, events, register_adds=True, name=VARIANT):
     table: dict = {}
 
     def fake_load_engine(model, **kw):
@@ -100,7 +104,7 @@ def _install_fakes(monkeypatch, events, register_adds=True):
     def fake_register():
         events.append("register")
         if register_adds:
-            table[VARIANT] = _fake_effk_fn
+            table[name] = _fake_effk_fn
 
     monkeypatch.setitem(sys.modules, "bench.generator_vllm",
                         types.SimpleNamespace(load_engine=fake_load_engine, _SAMPLER_LOGIT_FN=table))
@@ -355,3 +359,111 @@ def test_existing_methods_keep_swallowing_task_errors(e2e, extra):
     state["fail_pids"] = {11, 22, 33, 44, 55}
     state["run_raw"](extra)                  # unchanged behaviour: returns normally
     assert len(state["sps"]) == 5 and _records(state) == []
+
+
+# ---------------------------------------------------------------- pless_effk (min-2 floor): mirrors the nofloor contract
+def test_parser_accepts_floor_variant_with_vllm(monkeypatch):
+    monkeypatch.setattr(sys, "argv", BASE + ["--backend", "vllm", "--method", FLOOR, "--seed", "42"])
+    from bench.apps.runner import parse_args
+    a = parse_args()
+    assert a.method == FLOOR and a.seed == 42 and a.backend == "vllm"
+
+
+@pytest.mark.parametrize("backend", [["--backend", "hf"], []], ids=["hf", "default"])
+def test_hf_backend_with_floor_variant_rejected_clearly(monkeypatch, capsys, backend):
+    monkeypatch.setattr(sys, "argv", BASE + backend + ["--method", FLOOR])
+    from bench.apps.runner import parse_args
+    with pytest.raises(SystemExit) as ei:
+        parse_args()
+    assert ei.value.code == 2
+    err = capsys.readouterr().err
+    assert FLOOR in err and "--backend vllm" in err
+
+
+def test_method_key_for_floor_variant(monkeypatch, tmp_path):
+    monkeypatch.setattr(sys, "argv", BASE + ["--backend", "vllm", "--method", FLOOR])
+    from bench.apps.runner import _method_key, _output_path, parse_args
+    key = _method_key(parse_args())
+    assert key == f"{FLOOR}_think_t1.0"
+    assert _output_path(str(tmp_path), "Qwen/Qwen3-8B", "CODEFORCES", "interview", key, 1.0).name \
+        == "pless_effk_think_t1.0_t1.0.jsonl"
+
+
+def test_register_called_before_load_engine_for_floor_variant(monkeypatch, tmp_path):
+    events: list[str] = []
+    _install_fakes(monkeypatch, events, name=FLOOR)
+    _run_main(monkeypatch, tmp_path, ["--backend", "vllm", "--method", FLOOR])
+    assert events == ["register", "load_engine"]
+
+
+def test_floor_variant_not_registered_fails_loud_before_engine(monkeypatch, tmp_path):
+    events: list[str] = []
+    _install_fakes(monkeypatch, events, register_adds=False)
+    monkeypatch.setattr(sys, "argv", BASE + ["--results-dir", str(tmp_path), "--backend", "vllm", "--method", FLOOR])
+    from bench.apps import runner
+    with pytest.raises(SystemExit) as ei:
+        runner.main()
+    assert FLOOR in str(ei.value) and "not registered" in str(ei.value)
+    assert events == ["register"]
+
+
+def test_e2e_floor_seed_reaches_every_task_sampling_params(e2e, capsys):
+    state, run, gv = e2e
+    path, recs = run(["--method", FLOOR, "--seed", "42"])
+    out = capsys.readouterr().out
+    assert ("[sampler] method=pless_effk -> logits fn "
+            "bench.pless_variants_vllm.pless_effk_mask_logits") in out
+    assert path.name == "pless_effk_think_t1.0_t1.0.jsonl"
+    assert FLOOR in state["dispatch_at_engine_init"]
+    assert len(state["sps"]) == 3
+    for sp in state["sps"]:
+        assert sp.seed == 42
+        assert sp.n == 10 and sp.max_tokens == 8192
+        assert (sp.temperature, sp.top_p, sp.top_k) == (1.0, 1.0, -1)
+        cfg = sp.extra_args["pless_split"]
+        assert cfg["sampler_think"] == cfg["sampler_code"] == FLOOR
+        assert cfg["t_think"] == cfg["t_code"] == 1.0
+    assert [r["task_id"] for r in recs] == [11, 22, 33]
+    assert all(r["method"] == FLOOR and "seed" not in r for r in recs)
+
+
+def test_floor_variant_aborts_after_three_consecutive_task_errors(e2e):
+    state, _, _ = e2e
+    state["pids"] = (11, 22, 33, 44, 55)
+    state["fail_pids"] = {11, 22, 33, 44, 55}
+    with pytest.raises(SystemExit) as ei:
+        state["run_raw"](["--method", FLOOR, "--seed", "42"])
+    assert ei.value.code not in (0, None) and "3 consecutive" in str(ei.value)
+    assert len(state["sps"]) == 3 and _records(state) == []
+
+
+def test_floor_variant_zero_records_written_exits_nonzero(e2e):
+    state, _, _ = e2e
+    state["pids"] = (11, 22)
+    state["fail_pids"] = {11, 22}
+    with pytest.raises(SystemExit) as ei:
+        state["run_raw"](["--method", FLOOR])
+    assert ei.value.code not in (0, None) and "0 records" in str(ei.value)
+
+
+# ---------------------------------------------------------------- floor vs no-floor numerics (CPU)
+def test_floor_keeps_two_where_nofloor_keeps_one_on_peaked_row():
+    import torch
+    from bench.pless_variants_vllm import pless_effk_mask_logits, pless_effk_nofloor_mask_logits
+    # probs [0.9, 0.06, 0.04]: sum p^2 = 0.8152 -> round(1/0.8152) = 1 (distinct probs: no rank ties).
+    logits = torch.tensor([[0.9, 0.06, 0.04]]).log()
+    nf = pless_effk_nofloor_mask_logits(logits.clone())
+    fl = pless_effk_mask_logits(logits.clone())
+    assert torch.isfinite(nf).sum().item() == 1 and torch.isfinite(nf[0, 0])
+    assert torch.isfinite(fl).sum().item() == 2 and torch.isfinite(fl[0, :2]).all()
+
+
+def test_floor_and_nofloor_agree_when_effective_support_is_at_least_two():
+    import torch
+    from bench.pless_variants_vllm import pless_effk_mask_logits, pless_effk_nofloor_mask_logits
+    # probs [0.4, 0.3, 0.2, 0.1]: sum p^2 = 0.30 -> round(3.33) = 3 for both.
+    logits = torch.tensor([[0.4, 0.3, 0.2, 0.1]]).log()
+    nf = pless_effk_nofloor_mask_logits(logits.clone())
+    fl = pless_effk_mask_logits(logits.clone())
+    assert torch.equal(torch.isfinite(nf), torch.isfinite(fl))
+    assert torch.isfinite(fl).sum().item() == 3

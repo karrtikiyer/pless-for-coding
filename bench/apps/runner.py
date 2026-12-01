@@ -64,7 +64,7 @@ from bench.sampler_bridge import (
 # vLLM-only p-less variants from bench.pless_variants_vllm (spliced into the vLLM dispatch table by its
 # register()). Listed by name rather than derived from VARIANTS_VLLM because that module imports torch at
 # import time; only the variant(s) actually run through this pipeline are exposed.
-VLLM_VARIANT_METHODS = ("pless_effk_nofloor",)
+VLLM_VARIANT_METHODS = ("pless_effk_nofloor", "pless_effk")
 
 
 def _output_path(results_dir: str, model_id: str, source: str,
