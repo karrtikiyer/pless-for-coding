@@ -117,3 +117,39 @@ Where the effk_nofloor truncations are (raw records; `</think>` absent in the te
 - MSI (RTX 4090 Laptop, 15.57 GiB usable) cannot run DeepSeek-R1-Distill-Llama-8B in bf16: measured CUDA OOM in vLLM 0.21.0's
   profiling pass (weights 14.96 GiB; 71.8 MiB free at the failure), with 0.95 utilisation, 4096 context, eager mode. The MSI runs
   small models only (Ministral 3B); DeepSeek controls belong on GPU2.
+
+## 5. Seeded Qwen3-8B `pless_min2` (plain p-less threshold Σpᵢ² + min-2 survivor floor), added 2026-12-04
+
+Same recipe as §1 (GPU2, runs 2026-12-01 17:11 IST → 12-04 16:41 / 17:35 IST, HEAD `4dcc707534d06f9e6770059812ec950e44539c00`,
+runner sha256 `dd1178e4…bd84f`, seed 42, both halves `DONE rc=0`, no resume). Merged file
+`…/_cf_interview_748_seeded/Qwen--Qwen3-8B/…/pless_min2_think_t1.0_t1.0.jsonl`, sha256
+`7fd614ec722fbe955adbebaf58a264d72d3248c19c5d79fb29ae6124c54f3471` (halves `431b0105…ba6c` even, `d563087d…aef4ce` odd).
+
+| config | pass@1 | pass@3 | pass@5 | pass@8 | pass@10 | cov@0.7 | exec timeouts | no `</think>` | termination % | mean tokens | cb_div (scored tasks) | cb_div (common-4, n=531) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| seeded pless_min2 | 63.85 | 73.01 | 75.83 | 77.94 | 78.88 | 60.70 | 94 (1.26%) | 14 | 99.81 | 11,426 | 0.4614 (557) | 0.4574 |
+| seeded effk_nofloor | 63.33 | 72.86 | 75.52 | 77.50 | 78.34 | 60.83 | 74 (0.99%) | 58 | 99.22 | 11,469 | 0.4524 (557) | 0.4511 |
+| seeded top-p 0.9 | 64.04 | 72.87 | 75.51 | 77.29 | 77.94 | 61.23 | 82 (1.10%) | 11 | 99.85 | 11,326 | 0.4592 (561) | 0.4556 |
+| seeded G_k 0.05 | 64.26 | 73.10 | 75.59 | 77.36 | 78.07 | 61.63 | 91 (1.22%) | 10 | 99.87 | 11,525 | 0.4747 (559) | 0.4719 |
+| unseeded plain p-less (older) | 57.87 | 69.21 | 72.18 | 74.07 | 74.73 | 54.14 | 58 (0.78%) | 1,211 | 83.81 | 13,879 | — | — |
+
+(Common-subset `cb_div` values for effk_nofloor / top-p / G_k here use the four-config common set, so they differ slightly from §1's
+three-config values 0.4509 / 0.4566 / 0.4729.)
+
+Paired pass@1 contrasts of `pless_min2` (pp, task bootstrap 5000 / seed 42, 95% CI; permutation p on per-task correct counts):
+vs seeded top-p 0.9 **−0.19 [−0.99, +0.61]** (127/136/485 better/worse/equal, p 0.670); vs seeded effk_nofloor **+0.52 [−0.33, +1.32]**
+(150/116/482, p 0.234); vs seeded G_k 0.05 **−0.41 [−1.23, +0.40]** (124/134/490, p 0.338); vs UNSEEDED plain p-less **+5.98 [+4.89, +7.10]**
+(267/69/412, p < 0.0001). Paired differences vs seeded top-p 0.9 at pass@3/5/8/10: +0.14 [−0.77, +1.07], +0.32 [−0.76, +1.40], +0.65 [−0.61, +1.93],
++0.94 [−0.53, +2.41] (all include 0).
+
+Reading: `pless_min2` ties every seeded control on every metric. Its 14 unfinished samples (10 tasks, 1-2 per task) are control-like, not
+effk_nofloor-like (58). The +5.98 pp over plain p-less (termination 83.81% → 99.81%) is large and far outside the 0.3-0.5 pp reseed noise, but
+the baseline is an older UNSEEDED run whose vLLM build was not checked, so crediting it entirely to the floor needs a seeded plain-p-less rerun
+on 0.32.0 (not run). Plausible mechanism (unverified hypothesis): the floor stops the deterministic looping state of peaked distributions.
+Validator (raw records): PASS-with-flags — 748/748 tasks fully distinct traces; repetition probe 0.11% (effk_nofloor 0.63%, top-p 0.09%, G_k 0.05%,
+unseeded plain p-less 16.08%); both logs contain `[sampler] method=pless_min2 -> … pless_min2_mask_logits`; flags: unseeded baseline (above), merge-helper
+provenance (todos E36), per-request seeds not confirmed, cosmetic wording in the gpu0 launch note. CodeBLEU write-back for this file was done after backing up its
+metrics JSON to `metrics/metrics_pre_codebleu_20261204/`.
+
+DeepSeek-R1-Distill-Llama-8B `pless_min2` (todos A86) was launched on both GPUs on 2026-12-04 18:18 IST and is still running; its results
+will be added here.
