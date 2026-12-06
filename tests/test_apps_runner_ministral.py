@@ -47,8 +47,60 @@ def _clean_env(monkeypatch):
     monkeypatch.delenv("VLLM_DISABLE_COMPILE_CACHE", raising=False)
 
 
-def _run(monkeypatch, tmp_path, extra, model=M8B, completion=COMPLETION):
-    return run_scenario(monkeypatch, tmp_path, model, extra, completion=completion)
+# Marker ids as in the real Ministral-3 vocab ([THINK]=34, [/THINK]=35; [SYSTEM_PROMPT]=17 per the
+# rendered 3B prompt `<s>[SYSTEM_PROMPT]...` -> ids [1, 17, ...]).
+MARKERS = {"[INST]": 3, "[/INST]": 4, "[SYSTEM_PROMPT]": 17, "[/SYSTEM_PROMPT]": 18,
+           "[THINK]": 34, "[/THINK]": 35}
+HF_IDS = [1, 17, 100, 1058, 34, 16994, 101, 35, 102, 18, 3, 200, 4]
+# vLLM MistralTokenizer behaviour seen on GPU2: [THINK]/[/THINK] inside the system prompt become text pieces.
+PLAIN_TEXT_IDS = [1, 17, 100, 1058, 29077, 12001, 57142, 1093, 101, 29077, 1047, 12001, 57142, 1093,
+                  102, 18, 3, 200, 4]
+
+
+class HFLikeTok:
+    """HF-style fake: renders the reasoning markers inside the system prompt as special tokens."""
+    unk_token_id = 0
+
+    def __init__(self, ids=None, calls=None):
+        self.ids = list(HF_IDS if ids is None else ids)
+        self.calls = [] if calls is None else calls
+
+    def convert_tokens_to_ids(self, tok):
+        return MARKERS.get(tok, self.unk_token_id)
+
+    def apply_chat_template(self, messages, **kw):
+        self.calls.append({"messages": messages, "kwargs": kw})
+        return list(self.ids)
+
+
+class MistralTokenizerLike(HFLikeTok):
+    """vLLM MistralTokenizer-style fake: markers rendered as plain-text pieces."""
+
+    def __init__(self, calls=None):
+        super().__init__(PLAIN_TEXT_IDS, calls)
+
+
+def _run(monkeypatch, tmp_path, extra, model=M8B, completion=COMPLETION, hf_tok=None):
+    """Run the runner with transformers.AutoTokenizer.from_pretrained stubbed by an HF-like fake.
+
+    The capture gains ``hf_calls`` (apply_chat_template calls on the HF prompt tokenizer) and
+    ``hf_loads`` (model ids passed to AutoTokenizer.from_pretrained); ``chat_calls`` stays the ENGINE
+    tokenizer's calls.
+    """
+    import transformers
+    hf_calls, hf_loads = [], []
+    tok = hf_tok or HFLikeTok(calls=hf_calls)
+    if hf_tok is not None:
+        hf_calls = tok.calls
+
+    def fake_from_pretrained(model_id, *a, **kw):
+        hf_loads.append(model_id)
+        return tok
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", fake_from_pretrained)
+    got = run_scenario(monkeypatch, tmp_path, model, extra, completion=completion)
+    got["hf_calls"], got["hf_loads"] = hf_calls, hf_loads
+    return got
 
 
 # ---------------------------------------------------------------- shared constants / selection
@@ -81,15 +133,11 @@ def test_prompt_builder_uses_direct_token_path_and_system_prompt():
     from bench.apps.prompts import _user_message, format_prompt_apps_ministral
     calls = []
 
-    class Tok:
-        def apply_chat_template(self, messages, **kw):
-            calls.append((messages, kw))
-            return [1, 2, 3]
-
     prob = types.SimpleNamespace(question="Q?", starter_code="")
-    prompt, prefix = format_prompt_apps_ministral(prob, Tok())
-    assert prompt == [1, 2, 3] and prefix == ""
-    (messages, kw), = calls
+    prompt, prefix = format_prompt_apps_ministral(prob, HFLikeTok(calls=calls))
+    assert prompt == HF_IDS and prefix == ""
+    (call,), = [calls]
+    messages, kw = call["messages"], call["kwargs"]
     assert messages == [{"role": "system", "content": MINISTRAL_SYSTEM_PROMPT},
                         {"role": "user", "content": _user_message(prob)}]
     assert kw["tokenize"] is True and kw["add_generation_prompt"] is True and kw["return_dict"] is False
@@ -99,12 +147,141 @@ def test_prompt_builder_rejects_non_token_output():
     import types
     from bench.apps.prompts import format_prompt_apps_ministral
 
-    class Tok:
+    class Tok(HFLikeTok):
         def apply_chat_template(self, messages, **kw):
             return "a string"
 
     with pytest.raises(TypeError):
         format_prompt_apps_ministral(types.SimpleNamespace(question="Q", starter_code=""), Tok())
+
+
+# ---------------------------------------------------------------- marker guard
+def test_guard_passes_hf_like_rendering():
+    from bench.apps.ministral import check_ministral_prompt_ids
+    check_ministral_prompt_ids(HF_IDS, HFLikeTok())   # no raise
+
+
+def test_guard_raises_when_markers_rendered_as_plain_text():
+    from bench.apps.ministral import check_ministral_prompt_ids
+    with pytest.raises(RuntimeError) as ei:
+        check_ministral_prompt_ids(PLAIN_TEXT_IDS, MistralTokenizerLike())
+    msg = str(ei.value)
+    assert "plain text" in msg and "MistralTokenizerLike" in msg
+
+
+def test_prompt_builder_raises_for_mistral_tokenizer_like():
+    import types
+    from bench.apps.prompts import format_prompt_apps_ministral
+    with pytest.raises(RuntimeError):
+        format_prompt_apps_ministral(types.SimpleNamespace(question="Q", starter_code=""),
+                                     MistralTokenizerLike())
+
+
+@pytest.mark.parametrize("ids", [
+    [i for i in HF_IDS if i != 17],                       # no [SYSTEM_PROMPT]
+    HF_IDS + [3, 9, 4],                                   # two [INST] / [/INST]
+    HF_IDS + [34],                                        # two [THINK]
+    [i for i in HF_IDS if i != 35],                       # no [/THINK]
+])
+def test_guard_requires_exactly_one_of_each_marker(ids):
+    from bench.apps.ministral import check_ministral_prompt_ids
+    with pytest.raises(RuntimeError):
+        check_ministral_prompt_ids(ids, HFLikeTok())
+
+
+def test_guard_raises_when_marker_resolves_to_unk():
+    from bench.apps.ministral import check_ministral_prompt_ids
+
+    class NoThinkVocab(HFLikeTok):
+        def convert_tokens_to_ids(self, tok):
+            return self.unk_token_id if tok == "[THINK]" else MARKERS[tok]
+
+    with pytest.raises(RuntimeError):
+        check_ministral_prompt_ids(HF_IDS, NoThinkVocab())
+
+
+# ---------------------------------------------------------------- prompt tokenizer loader
+def test_load_prompt_tokenizer_passes_fix_mistral_regex(monkeypatch):
+    """GPU2 (transformers 5.19.0): default AutoTokenizer -> MistralCommonBackend (plain-text markers);
+    fix_mistral_regex=True -> TokenizersBackend, identical ids to the local 5.3.0 reference."""
+    import transformers
+    from bench.apps.ministral import load_prompt_tokenizer
+    calls = []
+    sentinel = object()
+
+    def fake(model_id, *a, **kw):
+        calls.append((model_id, a, kw))
+        return sentinel
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", fake)
+    assert load_prompt_tokenizer(M8B) is sentinel
+    assert calls == [(M8B, (), {"fix_mistral_regex": True})]   # no local_files_only: HF_HUB_OFFLINE governs
+
+
+def test_load_prompt_tokenizer_rejected_kwarg_is_loud(monkeypatch):
+    import transformers
+    from bench.apps.ministral import load_prompt_tokenizer
+
+    def fake(model_id, *a, **kw):
+        raise TypeError("unexpected keyword argument 'fix_mistral_regex'")
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", fake)
+    with pytest.raises(RuntimeError, match="fix_mistral_regex"):
+        load_prompt_tokenizer(M8B)
+
+
+def test_load_prompt_tokenizer_transformers_530_duplicate_kwarg_bug_falls_back_loudly(monkeypatch, capsys):
+    """transformers 5.3.0 (local uv.lock) raises 'got multiple values for keyword argument
+    fix_mistral_regex' from TokenizersBackend._patch_mistral_regex; its default load is already the
+    TokenizersBackend rendering (hash-identical to GPU2's fix_mistral_regex=True, see the real-tokenizer
+    test). Only that exact error falls back, with a printed WARNING; the marker guard still runs per prompt."""
+    import transformers
+    from bench.apps.ministral import load_prompt_tokenizer
+    calls, sentinel = [], object()
+
+    def fake(model_id, *a, **kw):
+        calls.append(kw)
+        if "fix_mistral_regex" in kw:
+            raise TypeError("TokenizersBackend._patch_mistral_regex() got multiple values for keyword "
+                            "argument 'fix_mistral_regex'")
+        return sentinel
+
+    monkeypatch.setattr(transformers.AutoTokenizer, "from_pretrained", fake)
+    assert load_prompt_tokenizer(M8B) is sentinel
+    assert calls == [{"fix_mistral_regex": True}, {}]
+    assert "WARNING" in capsys.readouterr().out
+
+
+def test_guard_message_hints_fix_mistral_regex():
+    from bench.apps.ministral import check_ministral_prompt_ids
+    with pytest.raises(RuntimeError, match=r"AutoTokenizer\.from_pretrained\(model, fix_mistral_regex=True\)"):
+        check_ministral_prompt_ids(PLAIN_TEXT_IDS, MistralTokenizerLike())
+
+
+# ---------------------------------------------------------------- real 8B tokenizer (skip if not cached)
+_HF_HUB = Path(os.environ.get("HF_HUB_CACHE") or Path.home() / ".cache" / "huggingface" / "hub")
+_M8B_CACHE = _HF_HUB / "models--mistralai--Ministral-3-8B-Reasoning-2512"
+
+
+@pytest.mark.skipif(not _M8B_CACHE.exists(), reason="Ministral-3-8B-Reasoning-2512 tokenizer not cached")
+def test_real_8b_tokenizer_prompts_cf748_golden(monkeypatch):
+    import hashlib
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    from bench.apps.dataset import load_apps
+    from bench.apps.ministral import check_ministral_prompt_ids, load_prompt_tokenizer
+    from bench.apps.prompts import format_prompt_apps_ministral
+    # The runner's own loader (+ local_files_only so this test never touches the network).
+    tok = load_prompt_tokenizer(M8B, local_files_only=True)
+    # (n_tokens, sha256(str(ids))[:16]) — measured on GPU2 (transformers 5.19.0, fix_mistral_regex=True)
+    # and identical to the local transformers 5.3.0 reference.
+    expected = {54: (583, "7900f1dd3a675da0"), 332: (1198, "f5e5084de3e7ad07"),
+                2083: (2023, "cd005241383aea32"), 2330: (1067, "2790f933342366d0")}
+    probs = {p.problem_id: p for p in load_apps(source="CODEFORCES", difficulty="interview")
+             if p.problem_id in expected}
+    for pid, (n, h) in expected.items():
+        ids, _ = format_prompt_apps_ministral(probs[pid], tok)   # runs check_ministral_prompt_ids
+        assert (len(ids), hashlib.sha256(str(ids).encode()).hexdigest()[:16]) == (n, h), pid
+        check_ministral_prompt_ids(ids, tok)
 
 
 # ---------------------------------------------------------------- end to end (fake vllm)
@@ -113,11 +290,14 @@ def test_e2e_ministral_pless_seed(monkeypatch, tmp_path):
     got = _run(monkeypatch, tmp_path, ["--method", "pless", "--seed", "42"])
     assert got["file"] == "pless_think_t1.0_t1.0.jsonl"
     # prompt: one direct-token render per task, with the Ministral system prompt; no string round trip
-    assert len(got["chat_calls"]) == 2
-    for call in got["chat_calls"]:
+    # prompt tokenizer = HF AutoTokenizer for the model, loaded once; engine tokenizer never renders
+    assert got["hf_loads"] == [M8B]
+    assert got["chat_calls"] == []
+    assert len(got["hf_calls"]) == 2
+    for call in got["hf_calls"]:
         assert call["messages"][0] == {"role": "system", "content": MINISTRAL_SYSTEM_PROMPT}
         assert call["kwargs"]["tokenize"] is True and call["kwargs"]["return_dict"] is False
-    assert all(isinstance(p, dict) and isinstance(p["prompt_token_ids"], list) for p in got["prompts"])
+    assert got["prompts"] == [{"prompt_token_ids": HF_IDS}] * 2
     # generation kwargs
     assert len(got["sampling_params"]) == 2
     for sp in got["sampling_params"]:
@@ -135,6 +315,12 @@ def test_e2e_ministral_pless_seed(monkeypatch, tmp_path):
         assert r["samples"] == ["print(2)"] * 3
         assert r["samples_with_thinking"] == [COMPLETION] * 3
         assert r["think_end_marker"] == "[/THINK]"
+
+
+def test_e2e_plain_text_marker_tokenizer_fails_loud(monkeypatch, tmp_path):
+    """If the prompt tokenizer renders [THINK] as text, the run must not silently write records."""
+    with pytest.raises((RuntimeError, SystemExit)):
+        _run(monkeypatch, tmp_path, ["--method", "pless"], hf_tok=MistralTokenizerLike())
 
 
 def test_e2e_engine_kwargs_pass_through_for_4090(monkeypatch, tmp_path):
@@ -184,6 +370,7 @@ def test_e2e_temp_top_p_native(monkeypatch, tmp_path):
 def test_e2e_mistral_reasoning_off_restores_old_path(monkeypatch, tmp_path):
     got = _run(monkeypatch, tmp_path, ["--method", "pless", "--mistral-reasoning", "off",
                                        "--treat-as-instruct"])
+    assert got["hf_loads"] == [] and got["hf_calls"] == []
     assert all(c["kwargs"]["tokenize"] is False for c in got["chat_calls"])
     assert all(c["messages"][0]["content"].startswith("You are a helpful coding assistant")
                for c in got["chat_calls"])

@@ -47,7 +47,9 @@ from bench.apps.prompts import (
 from bench.apps.ministral import (
     MINISTRAL_THINK_END_MARKER,
     TEXT_ONLY_LIMIT_MM_PER_PROMPT,
+    MinistralPromptMarkerError,
     is_ministral_model,
+    load_prompt_tokenizer,
 )
 from bench.apps.scaffolds import load_scaffolds
 from bench.checkpointing import append_result, load_completed_ids
@@ -458,6 +460,15 @@ def main():
             args.model, dtype=args.dtype, attn_impl=args.attn_impl,
         )
 
+    # Ministral: render prompts with the model's HF AutoTokenizer, never the vLLM engine tokenizer
+    # (vLLM's MistralTokenizer renders the system prompt's [THINK]/[/THINK] as plain text). The engine
+    # (and its tokenizer) is still used for generation, unchanged.
+    prompt_tokenizer = None
+    if mistral:
+        prompt_tokenizer = load_prompt_tokenizer(args.model)
+        print(f"[ministral] prompt tokenizer: {type(prompt_tokenizer).__name__} "
+              f"(engine tokenizer {type(tokenizer).__name__} is used for generation only)")
+
     # Resolve sampler(s) — only needed for the HF backend, since vLLM
     # selects its sampler by name inside the LogitsProcessor.
     sampler_fn = None
@@ -584,7 +595,7 @@ def main():
                 )
             elif mistral:
                 # Direct token ids (no tokenize=False string round trip) + Ministral system prompt.
-                prompt_text, code_prefix = format_prompt_apps_ministral(problem, tokenizer)
+                prompt_text, code_prefix = format_prompt_apps_ministral(problem, prompt_tokenizer)
             else:
                 prompt_text, code_prefix = format_prompt_apps_instruct(
                     problem, tokenizer, enable_thinking=args.enable_thinking,
@@ -774,6 +785,8 @@ def main():
                         fh.write(json.dumps(rec_out) + "\n")
 
             tqdm.write(f"Completed problem_id={problem.problem_id}")
+        except MinistralPromptMarkerError:
+            raise  # wrong prompt tokenizer affects every task: never swallow
         except Exception as exc:
             tqdm.write(f"Error on problem_id={problem.problem_id}: {exc}")
             if fail_loud:

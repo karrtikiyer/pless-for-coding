@@ -325,9 +325,12 @@ def format_prompt_apps_ministral(
 
     The kwargs mirror ``format_prompt_lcb_instruct``'s direct-token branch as driven by
     ``scripts/run_pless_variants_ministral_3b_lcb_cuda.py`` (``enable_thinking=True`` included, as there).
-    Returns ``(token_ids, "")``; raises ``TypeError`` if the tokenizer does not return a flat id list.
+    Pass an HF ``AutoTokenizer`` (``bench.apps.ministral.load_prompt_tokenizer``), NOT vLLM's engine
+    tokenizer: vLLM's MistralTokenizer renders the system prompt's '[THINK]'/'[/THINK]' as plain text.
+    Returns ``(token_ids, "")``; raises ``TypeError`` if the tokenizer does not return a flat id list and
+    ``MinistralPromptMarkerError`` if the markers are not each rendered as exactly one special token.
     """
-    from bench.apps.ministral import MINISTRAL_SYSTEM_PROMPT
+    from bench.apps.ministral import MINISTRAL_SYSTEM_PROMPT, check_ministral_prompt_ids
     messages = [
         {"role": "system", "content": MINISTRAL_SYSTEM_PROMPT},
         {"role": "user", "content": _user_message(problem)},
@@ -341,4 +344,5 @@ def format_prompt_apps_ministral(
             "format_prompt_apps_ministral expected apply_chat_template(tokenize=True, "
             f"return_dict=False) to return a flat list[int], got {type(ids).__name__}"
         )
+    check_ministral_prompt_ids(ids, tokenizer)
     return ids, ""

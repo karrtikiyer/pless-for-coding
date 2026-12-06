@@ -2,7 +2,9 @@
 
 Builds ``format_prompt_apps_ministral`` (Ministral system prompt, direct token ids) for every task id in
 ``--ids-file`` using a locally cached tokenizer, and prints max / p99 / p50 prompt length and whether
-``max_model_len >= max_new_tokens + max_prompt`` holds.
+``max_model_len >= max_new_tokens + max_prompt`` holds. Every prompt also passes through
+``check_ministral_prompt_ids`` (inside ``format_prompt_apps_ministral``), so a tokenizer that renders
+'[THINK]'/'[/THINK]' as plain text aborts the script.
 
 The tokenizer is loaded with ``HF_HUB_OFFLINE=1`` (set below unless already set). If the 8B tokenizer is
 not cached, pass the cached 3B (same Ministral-3 family) as a PROXY via ``--tokenizer`` and report it as such.
@@ -10,7 +12,7 @@ not cached, pass the cached 3B (same Ministral-3 family) as a PROXY via ``--toke
 Example::
 
     uv run python scripts/ministral_apps_prompt_stats.py \\
-        --tokenizer mistralai/Ministral-3-3B-Reasoning-2512 --max-model-len 34900 --max-new-tokens 32768
+        --tokenizer mistralai/Ministral-3-8B-Reasoning-2512 --max-model-len 34900 --max-new-tokens 32768
 """
 
 from __future__ import annotations
@@ -48,12 +50,11 @@ def main() -> None:
     args = ap.parse_args()
 
     import transformers
-    from transformers import AutoTokenizer
-
     from bench.apps.dataset import load_apps
+    from bench.apps.ministral import load_prompt_tokenizer
     from bench.apps.prompts import format_prompt_apps_ministral
 
-    tok = AutoTokenizer.from_pretrained(args.tokenizer)
+    tok = load_prompt_tokenizer(args.tokenizer)  # same loader as the runner (fix_mistral_regex=True)
     wanted = {int(t) for t in args.ids_file.read_text().split()}
     problems = [p for p in load_apps(source=args.source, difficulty=args.difficulty) if p.problem_id in wanted]
     missing = wanted - {p.problem_id for p in problems}
