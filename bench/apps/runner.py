@@ -103,6 +103,32 @@ def _chunk_sizes(n_samples: int, hf_batch_size: int | None) -> list[int]:
     return chunks
 
 
+ENGINE_FATAL_EXIT_CODE = 3
+
+
+def _engine_fatal_reason(exc: BaseException) -> str | None:
+    """Return a description if ``exc`` (or anything on its __cause__/__context__ chain, up to 10 levels)
+    means the vLLM engine is dead / out of CUDA memory, else None.
+
+    Matched by class NAME (no vllm/torch import): EngineDeadError, OutOfMemoryError; or by message:
+    'CUDA out of memory', 'EngineCore encountered an issue' (text seen in the 2026-12-06 pilot after the
+    EngineCore subprocess OOM'd), or 'EngineCore' + dead/died/terminated.
+    """
+    e, seen = exc, 0
+    while e is not None and seen < 10:
+        names = {c.__name__ for c in type(e).__mro__}
+        msg = str(e)
+        low = msg.lower()
+        if names & {"EngineDeadError", "OutOfMemoryError"}:
+            return f"{type(e).__name__}: {msg}"
+        if ("cuda out of memory" in low or "EngineCore encountered an issue" in msg
+                or ("EngineCore" in msg and any(w in low for w in ("dead", "died", "terminated")))):
+            return f"{type(e).__name__}: {msg}"
+        e = e.__cause__ or e.__context__
+        seen += 1
+    return None
+
+
 def _use_mistral_reasoning(args: argparse.Namespace) -> bool:
     """Mistral reasoning path on? 'auto' (default) = model id contains 'ministral' (case-insensitive)."""
     mode = getattr(args, "mistral_reasoning", "auto")
@@ -218,6 +244,9 @@ def _build_argparser() -> argparse.ArgumentParser:
                    help="vLLM backend only. Fraction of GPU memory the engine may use, in (0, 1]. "
                         "Omitted (default) keeps load_engine's own default (0.90). Memory/scheduling "
                         "only; it does not change the sampler.")
+    p.add_argument("--max-num-batched-tokens", type=int, default=None,
+                   help="vLLM backend only. Forwarded to vllm.LLM(max_num_batched_tokens=N) (smaller "
+                        "prefill chunks lower peak activation memory). Omitted (default) passes nothing.")
     p.add_argument("--attn-impl", choices=["sdpa", "eager"], default=None)
     p.add_argument("--enable-thinking", action="store_true")
     p.add_argument("--seed", type=int, default=None,
@@ -437,6 +466,8 @@ def main():
         engine_kw = {}
         if args.gpu_memory_utilization is not None:
             engine_kw["gpu_memory_utilization"] = args.gpu_memory_utilization
+        if args.max_num_batched_tokens is not None:
+            engine_kw["max_num_batched_tokens"] = args.max_num_batched_tokens
         if mistral:
             if not args.keep_vision:
                 engine_kw["limit_mm_per_prompt"] = dict(TEXT_ONLY_LIMIT_MM_PER_PROMPT)
@@ -788,6 +819,13 @@ def main():
         except MinistralPromptMarkerError:
             raise  # wrong prompt tokenizer affects every task: never swallow
         except Exception as exc:
+            fatal = _engine_fatal_reason(exc)
+            if fatal is not None:
+                # A dead engine fails every remaining problem; continuing would exit 0 with a partial file.
+                print(f"[FATAL] engine died on problem_id={problem.problem_id} ({fatal}); "
+                      f"{n_written} records written this session to {out_path}; aborting "
+                      f"(exit {ENGINE_FATAL_EXIT_CODE}).", flush=True)
+                raise SystemExit(ENGINE_FATAL_EXIT_CODE) from exc
             tqdm.write(f"Error on problem_id={problem.problem_id}: {exc}")
             if fail_loud:
                 consecutive_errors += 1
