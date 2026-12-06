@@ -307,3 +307,38 @@ def format_prompt_apps_instruct(
             **extra_kwargs,
         )
     return prompt, ""
+
+
+def format_prompt_apps_ministral(
+    problem: AppsProblem,
+    tokenizer,
+) -> tuple[list[int], str]:
+    """Chat-template prompt for Mistral reasoning models (Ministral-3 *-Reasoning-2512).
+
+    Same user message as :func:`format_prompt_apps_instruct`, but:
+      * the system message is ``MINISTRAL_SYSTEM_PROMPT`` (Mistral's reasoning-trigger text + coding
+        framing; Mistral's template ignores ``enable_thinking`` so this content is what turns on
+        ``[THINK]``), and
+      * the template is rendered straight to token ids (``tokenize=True``) — MistralCommonBackend's
+        ``tokenize=False`` string + re-encode round trip corrupted the prompt so the model never
+        produced ``[THINK]`` (LCB runner's "Third smoke-test finding").
+
+    The kwargs mirror ``format_prompt_lcb_instruct``'s direct-token branch as driven by
+    ``scripts/run_pless_variants_ministral_3b_lcb_cuda.py`` (``enable_thinking=True`` included, as there).
+    Returns ``(token_ids, "")``; raises ``TypeError`` if the tokenizer does not return a flat id list.
+    """
+    from bench.apps.ministral import MINISTRAL_SYSTEM_PROMPT
+    messages = [
+        {"role": "system", "content": MINISTRAL_SYSTEM_PROMPT},
+        {"role": "user", "content": _user_message(problem)},
+    ]
+    ids = tokenizer.apply_chat_template(
+        messages, tokenize=True, add_generation_prompt=True,
+        return_dict=False, enable_thinking=True,
+    )
+    if not isinstance(ids, list) or not all(isinstance(i, int) for i in ids):
+        raise TypeError(
+            "format_prompt_apps_ministral expected apply_chat_template(tokenize=True, "
+            f"return_dict=False) to return a flat list[int], got {type(ids).__name__}"
+        )
+    return ids, ""

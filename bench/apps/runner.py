@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -40,7 +41,13 @@ from bench.apps.prompts import (
     format_prompt_apps_bigcode_default,
     format_prompt_apps_cot_prefill,
     format_prompt_apps_instruct,
+    format_prompt_apps_ministral,
     format_prompt_apps_scaffold,
+)
+from bench.apps.ministral import (
+    MINISTRAL_THINK_END_MARKER,
+    TEXT_ONLY_LIMIT_MM_PER_PROMPT,
+    is_ministral_model,
 )
 from bench.apps.scaffolds import load_scaffolds
 from bench.checkpointing import append_result, load_completed_ids
@@ -92,6 +99,14 @@ def _chunk_sizes(n_samples: int, hf_batch_size: int | None) -> list[int]:
     if rem:
         chunks.append(rem)
     return chunks
+
+
+def _use_mistral_reasoning(args: argparse.Namespace) -> bool:
+    """Mistral reasoning path on? 'auto' (default) = model id contains 'ministral' (case-insensitive)."""
+    mode = getattr(args, "mistral_reasoning", "auto")
+    if mode == "auto":
+        return is_ministral_model(args.model)
+    return mode == "on"
 
 
 def _method_key(args: argparse.Namespace) -> str:
@@ -283,6 +298,16 @@ def _build_argparser() -> argparse.ArgumentParser:
                         "hook). Mirrors the MBPP and GSM8K runners' "
                         "--log-entropy flag — used to extend the survival-"
                         "vs-entropy central figure to APPS for Deepseek.")
+    p.add_argument("--mistral-reasoning", choices=["auto", "on", "off"], default="auto",
+                   help="Mistral reasoning-model path (Ministral-3 *-Reasoning). 'auto' (default): on iff "
+                        "the model id contains 'ministral' (case-insensitive); every other model keeps "
+                        "the existing path. When on: Ministral reasoning system prompt rendered "
+                        "straight to token ids, skip_special_tokens=False, think-end marker "
+                        "'[/THINK]', text-only engine (limit_mm_per_prompt={'image': 0}) and "
+                        "VLLM_DISABLE_COMPILE_CACHE=1 unless already set. vLLM backend only.")
+    p.add_argument("--keep-vision", action="store_true",
+                   help="Mistral reasoning path only: do NOT pass limit_mm_per_prompt={'image': 0} "
+                        "(keeps the vision encoder loaded).")
     return p
 
 
@@ -326,6 +351,24 @@ def parse_args():
         if args.paper_replica_model:
             p.error("--scaffold-file is incompatible with --paper-replica-model "
                     "(both control the prompt; pick one).")
+    if _use_mistral_reasoning(args):
+        # Only the configuration the Ministral LCB runner validated is supported.
+        why = None
+        if args.backend != "vllm":
+            why = "requires --backend vllm"
+        elif not args.enable_thinking:
+            why = "requires --enable-thinking (reasoning is always on via the system prompt)"
+        elif args.method == "split":
+            why = "does not support --method split ('[/THINK]' is not a single token)"
+        elif args.force_think_on_loop:
+            why = "does not support --force-think-on-loop ('[/THINK]' is not a single token)"
+        elif args.prompt_format != "auto" or args.scaffold_file is not None or args.paper_replica_model:
+            why = ("only supports the default instruct prompt (no --prompt-format/--scaffold-file/"
+                   "--paper-replica-model)")
+        if why:
+            p.error(f"Ministral reasoning mode {why}; pass --mistral-reasoning off for the legacy path.")
+    elif args.keep_vision:
+        p.error("--keep-vision only applies to the Ministral reasoning path")
     if args.log_entropy:
         # Only generate_samples (the manual token-by-token decode) exposes
         # the entropy_log hook. temp / split / vllm paths don't capture the
@@ -346,8 +389,9 @@ def parse_args():
 
 def main():
     args = parse_args()
+    mistral = _use_mistral_reasoning(args)
 
-    if not is_instruct_model(args.model) and not args.treat_as_instruct:
+    if not is_instruct_model(args.model) and not args.treat_as_instruct and not mistral:
         raise SystemExit(
             f"APPS runner requires an instruct model — {args.model!r} looks "
             "like a base model. Add 'Instruct' to the model id, pass "
@@ -391,6 +435,15 @@ def main():
         engine_kw = {}
         if args.gpu_memory_utilization is not None:
             engine_kw["gpu_memory_utilization"] = args.gpu_memory_utilization
+        if mistral:
+            if not args.keep_vision:
+                engine_kw["limit_mm_per_prompt"] = dict(TEXT_ONLY_LIMIT_MM_PER_PROMPT)
+            # A stale AOT compile-cache entry from a vision-enabled run crashed text-only runs; respect
+            # an explicit setting, else disable the cache.
+            os.environ.setdefault("VLLM_DISABLE_COMPILE_CACHE", "1")
+            print(f"[ministral] reasoning path: think_end_marker={MINISTRAL_THINK_END_MARKER!r} "
+                  f"skip_special_tokens=False engine_kw={engine_kw} "
+                  f"VLLM_DISABLE_COMPILE_CACHE={os.environ['VLLM_DISABLE_COMPILE_CACHE']}")
         engine = load_engine(args.model, dtype=args.dtype,
                               max_model_len=args.max_model_len, **engine_kw)
         model = engine          # alias for downstream code that holds it
@@ -529,6 +582,9 @@ def main():
                     scaffold=scaffolds.get(problem.problem_id),
                     enable_thinking=args.enable_thinking,
                 )
+            elif mistral:
+                # Direct token ids (no tokenize=False string round trip) + Ministral system prompt.
+                prompt_text, code_prefix = format_prompt_apps_ministral(problem, tokenizer)
             else:
                 prompt_text, code_prefix = format_prompt_apps_instruct(
                     problem, tokenizer, enable_thinking=args.enable_thinking,
@@ -550,6 +606,9 @@ def main():
                 prompt_text = encode_prompt_for_vllm(
                     prompt_text, getattr(model, "_safe_tokenizer", None)
                 )
+                # Ministral's [THINK]/[/THINK] are special tokens: keep them in the decoded text.
+                # Empty for every other model, so their calls are unchanged.
+                mistral_kw = {"skip_special_tokens": False} if mistral else {}
                 if args.method == "temp":
                     raw_samples = generate_samples_standard_vllm(
                         engine=model, tokenizer=tokenizer, prompt_text=prompt_text,
@@ -558,6 +617,7 @@ def main():
                         top_p=args.top_p, top_k=args.top_k,
                         repetition_penalty=args.repetition_penalty,
                         seed=args.seed,
+                        **mistral_kw,
                     )
                 elif args.method == "split":
                     raw_samples = generate_samples_split_vllm(
@@ -582,6 +642,8 @@ def main():
                         loop_ngram_k=args.loop_ngram_k if args.force_think_on_loop else None,
                         loop_window=args.loop_window,
                         seed=args.seed,
+                        **mistral_kw,
+                        **({"think_end_marker": MINISTRAL_THINK_END_MARKER} if mistral else {}),
                     )
             elif args.method == "temp":
                 # generate_samples_standard handles chunking internally via
@@ -644,7 +706,10 @@ def main():
             # in `samples_with_thinking`.
             has_cot = args.enable_thinking or args.prompt_format == "cot-prefill"
             samples_with_think = [code_prefix + s for s in raw_samples]
-            if has_cot:
+            if has_cot and mistral:
+                samples = [_strip_think_content(s, marker=MINISTRAL_THINK_END_MARKER)
+                           for s in samples_with_think]
+            elif has_cot:
                 samples = [_strip_think_content(s) for s in samples_with_think]
             else:
                 samples = samples_with_think
@@ -678,6 +743,8 @@ def main():
                 record["scaffold_file"] = str(args.scaffold_file)
             if has_cot:
                 record["samples_with_thinking"] = samples_with_think
+            if mistral:
+                record["think_end_marker"] = MINISTRAL_THINK_END_MARKER
             if args.prompt_format == "cot-prefill":
                 record["prompt_format"] = args.prompt_format
             if args.method == "split":

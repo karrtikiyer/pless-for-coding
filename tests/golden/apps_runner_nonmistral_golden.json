@@ -1,0 +1,2158 @@
+{
+ "Qwen/Qwen3-8B::engine_kwargs": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.97,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": 34900,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::no_thinking": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": false,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": false,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": false, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": false, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::pless_effk_nofloor": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_effk_nofloor_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_effk_nofloor",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_effk_nofloor",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_effk_nofloor",
+      "sampler_think": "pless_effk_nofloor",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_effk_nofloor",
+      "sampler_think": "pless_effk_nofloor",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::pless_min2_seed": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_min2_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_min2",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_min2",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_min2",
+      "sampler_think": "pless_min2",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_min2",
+      "sampler_think": "pless_min2",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::pless_seed": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::renyi_k0.1": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_renyi_think_t1.0_k0.1_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_renyi",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "renyi_k": 0.1,
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_renyi",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "renyi_k": 0.1,
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "renyi_k_code": 0.1,
+      "renyi_k_think": 0.1,
+      "sampler_code": "pless_renyi",
+      "sampler_think": "pless_renyi",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "renyi_k_code": 0.1,
+      "renyi_k_think": 0.1,
+      "sampler_code": "pless_renyi",
+      "sampler_think": "pless_renyi",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::split": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "split_pless_t1.0_pless_t1.0_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "split",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "sampler_code": "pless",
+    "sampler_think": "pless",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temp_code": 1.0,
+    "temp_think": 1.0,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "split",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "sampler_code": "pless",
+    "sampler_think": "pless",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temp_code": 1.0,
+    "temp_think": 1.0,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "Qwen/Qwen3-8B::temp_top_p_0.9": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "temp_p0.9_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "Qwen/Qwen3-8B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "temp",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 0.9
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "temp",
+    "model": "Qwen/Qwen3-8B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 0.9
+   }
+  ],
+  "sampling_params": [
+   {
+    "max_tokens": 8192,
+    "n": 3,
+    "repetition_penalty": 1.0,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 0.9
+   },
+   {
+    "max_tokens": 8192,
+    "n": 3,
+    "repetition_penalty": 1.0,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 0.9
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::engine_kwargs": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.97,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": 34900,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::no_thinking": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": false,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": false,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": false, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": false, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::pless_effk_nofloor": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_effk_nofloor_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_effk_nofloor",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_effk_nofloor",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_effk_nofloor",
+      "sampler_think": "pless_effk_nofloor",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_effk_nofloor",
+      "sampler_think": "pless_effk_nofloor",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::pless_min2_seed": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_min2_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_min2",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_min2",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_min2",
+      "sampler_think": "pless_min2",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless_min2",
+      "sampler_think": "pless_min2",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::pless_seed": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "seed": 42,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::renyi_k0.1": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "pless_renyi_think_t1.0_k0.1_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_renyi",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "renyi_k": 0.1,
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "pless_renyi",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "renyi_k": 0.1,
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "renyi_k_code": 0.1,
+      "renyi_k_think": 0.1,
+      "sampler_code": "pless_renyi",
+      "sampler_think": "pless_renyi",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "renyi_k_code": 0.1,
+      "renyi_k_think": 0.1,
+      "sampler_code": "pless_renyi",
+      "sampler_think": "pless_renyi",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::split": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "split_pless_t1.0_pless_t1.0_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "split",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "sampler_code": "pless",
+    "sampler_think": "pless",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temp_code": 1.0,
+    "temp_think": 1.0,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "split",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "sampler_code": "pless",
+    "sampler_think": "pless",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temp_code": 1.0,
+    "temp_think": 1.0,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 1.0
+   }
+  ],
+  "sampling_params": [
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   },
+   {
+    "extra_args": {
+     "pless_split": {
+      "sampler_code": "pless",
+      "sampler_think": "pless",
+      "t_code": 1.0,
+      "t_think": 1.0,
+      "think_end_id": 151668
+     }
+    },
+    "max_tokens": 8192,
+    "n": 3,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 1.0
+   }
+  ]
+ },
+ "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B::temp_top_p_0.9": {
+  "chat_calls": [
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 11?",
+      "role": "user"
+     }
+    ]
+   },
+   {
+    "kwargs": {
+     "add_generation_prompt": true,
+     "enable_thinking": true,
+     "tokenize": false
+    },
+    "messages": [
+     {
+      "content": "You are a helpful coding assistant. Write clean, correct Python programs.",
+      "role": "system"
+     },
+     {
+      "content": "Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\n\nProblem:\nQuestion 22?",
+      "role": "user"
+     }
+    ]
+   }
+  ],
+  "file": "temp_p0.9_think_t1.0_t1.0.jsonl",
+  "llm_kwargs": {
+   "dtype": "bfloat16",
+   "gpu_memory_utilization": 0.9,
+   "logits_processors": [
+    "PlessSplitLogitsProcessor"
+   ],
+   "max_model_len": null,
+   "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B"
+  },
+  "prompts": [
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 11?\", \"role\": \"user\"}]}",
+   "{\"k\": {\"add_generation_prompt\": true, \"enable_thinking\": true, \"tokenize\": false}, \"m\": [{\"content\": \"You are a helpful coding assistant. Write clean, correct Python programs.\", \"role\": \"system\"}, {\"content\": \"Solve the following programming problem in Python. The program must read input from standard input and write its answer to standard output. Provide only the complete Python program in a single ```python ... ``` code block, with no surrounding explanation.\\n\\nProblem:\\nQuestion 22?\", \"role\": \"user\"}]}"
+  ],
+  "records": [
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "temp",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 11?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 11,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 0.9
+   },
+   {
+    "backend": "vllm",
+    "difficulty": "interview",
+    "method": "temp",
+    "model": "deepseek-ai/DeepSeek-R1-Distill-Qwen-7B",
+    "prompt_text": "Question 22?",
+    "samples": [
+     "print(1)",
+     "print(1)",
+     "print(1)"
+    ],
+    "samples_with_thinking": [
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)",
+     "[THINK]r[/THINK]x</think>\nprint(1)"
+    ],
+    "source": "CODEFORCES",
+    "task_id": 22,
+    "temperature": 1.0,
+    "top_k": 0,
+    "top_p": 0.9
+   }
+  ],
+  "sampling_params": [
+   {
+    "max_tokens": 8192,
+    "n": 3,
+    "repetition_penalty": 1.0,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 0.9
+   },
+   {
+    "max_tokens": 8192,
+    "n": 3,
+    "repetition_penalty": 1.0,
+    "skip_special_tokens": true,
+    "stop": null,
+    "temperature": 1.0,
+    "top_k": -1,
+    "top_p": 0.9
+   }
+  ]
+ }
+}
