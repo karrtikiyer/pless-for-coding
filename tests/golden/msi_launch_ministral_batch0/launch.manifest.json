@@ -1,0 +1,52 @@
+{
+  "seed": 42,
+  "batch": 0,
+  "model": "mistralai/Ministral-3-3B-Reasoning-2512",
+  "start_time_ist": "<IST>",
+  "launch_dir": "<TMP>/repo/logs/msi_launch_<TS>",
+  "repo": "<TMP>/repo",
+  "branch": "feat/pless-variants-mps",
+  "git_head": "<HEAD>",
+  "full_log": "<TMP>/repo/logs/ministral_fulldataset_batch0_top_p_0_9__gk_0_45.log",
+  "sha256": {
+    "scripts/run_pless_variants_ministral_3b_lcb_cuda.py": "<RUNNER_SHA>",
+    "bench/generator_vllm.py": "<GENVLLM_SHA>"
+  },
+  "versions": {
+    "python": "3.12.3",
+    "vllm": "0.21.0",
+    "torch": "2.11.0",
+    "flashinfer-python": "0.5.2",
+    "flashinfer": "MISSING",
+    "transformers": "5.8.1"
+  },
+  "python_bin": "<TMP>/repo/.venv/bin/python",
+  "ninja": "<TMP>/repo/.venv/bin/ninja",
+  "nvcc": "<TMP>/cuda/bin/nvcc",
+  "launch_path_prefix": "<TMP>/cuda/bin:<TMP>/repo/.venv/bin",
+  "batch0_counts": {
+    "atcoder": 121,
+    "leetcode": 90
+  },
+  "command": "cd <TMP>/repo && nohup env CUDA_HOME=<TMP>/cuda PYTHONPATH=<TMP>/repo PYTHONUNBUFFERED=1 VLLM_USE_FLASHINFER_SAMPLER=1 PATH=<TMP>/cuda/bin:<TMP>/repo/.venv/bin:<PATH> <TMP>/repo/.venv/bin/python scripts/run_pless_variants_ministral_3b_lcb_cuda.py --model mistralai/Ministral-3-3B-Reasoning-2512 --dtype bfloat16 --gpu-memory-utilization 0.92 --max-model-len 37500 --n-samples 10 --max-new-tokens 35000 --configs top_p_0_9 gk_0_45 --full-dataset --batch 0 --budget-minutes inf --per-config-minutes inf --seed 42 >> <TMP>/repo/logs/ministral_fulldataset_batch0_top_p_0_9__gk_0_45.log 2>&1 < /dev/null &",
+  "allow_existing": "0",
+  "hostname": "<HOST>",
+  "configs": [
+    "top_p_0_9",
+    "gk_0_45"
+  ],
+  "outputs": [
+    "<TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_atcoder_think_t1.0.jsonl",
+    "<TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_atcoder_think_t1.0.jsonl",
+    "<TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_leetcode_think_t1.0.jsonl",
+    "<TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_leetcode_think_t1.0.jsonl"
+  ],
+  "env_snapshot": [
+    "CUDA_HOME=<TMP>/cuda",
+    "HF_HOME=<TMP>/hf",
+    "PYTHONPATH=<TMP>/repo",
+    "PYTHONUNBUFFERED=1",
+    "VLLM_USE_FLASHINFER_SAMPLER=1"
+  ],
+  "env_snapshot_note": "runner environment filtered to VLLM_/CUDA_/HF_/PYTHON names; any name matching TOKEN|KEY|SECRET|PASS|CRED|AUTH is dropped entirely (name and value)"
+}

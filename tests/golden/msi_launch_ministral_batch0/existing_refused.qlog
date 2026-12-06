@@ -1,0 +1,23 @@
+[<IST>] ==== launcher start pid=<PID> REPO=<TMP>/repo BRANCH=feat/pless-variants-mps DRY_RUN=0 PULL=0 ALLOW_EXISTING=0 seed=42 batch=0 lock=pidfile
+[<IST>] config order: top_p_0_9 gk_0_45
+[<IST>] no Ministral runner / msi_queue launcher running
+[<IST>] branch=feat/pless-variants-mps, tracked tree clean; HEAD before pull: <HEAD>
+[<IST>] pull skipped (PULL=0); using the checked-out code as-is
+[<IST>] HEAD matches EXPECT_HEAD (<HEAD>)
+[<IST>] pin: sha256 scripts/run_pless_variants_ministral_3b_lcb_cuda.py = <RUNNER_SHA> (matches expected)
+[<IST>] pin: sha256 bench/generator_vllm.py = <GENVLLM_SHA> (matches expected)
+[<IST>] versions: python=3.12.3 vllm=0.21.0 torch=2.11.0 flashinfer-python=0.5.2 flashinfer=MISSING transformers=5.8.1 (read from <TMP>/repo/.venv/bin/python)
+[<IST>] runner has every requested config; platform-major: atcoder[top_p_0_9 -> gk_0_45] then leetcode[top_p_0_9 -> gk_0_45]
+[<IST>] output top_p_0_9:atcoder: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_atcoder_think_t1.0.jsonl
+[<IST>] output gk_0_45:atcoder: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_atcoder_think_t1.0.jsonl
+[<IST>] output top_p_0_9:leetcode: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_leetcode_think_t1.0.jsonl
+[<IST>] output gk_0_45:leetcode: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_leetcode_think_t1.0.jsonl
+[<IST>] ninja: <TMP>/repo/.venv/bin/ninja ; nvcc: <TMP>/cuda/bin/nvcc (launch PATH prefix <TMP>/cuda/bin:<TMP>/repo/.venv/bin)
+[<IST>] batch 0: atcoder=121 leetcode=90 (expected 121 / 90)
+    top_p_0_9/atcoder: lines=3 distinct=3 unparseable=0 duplicated=0 trailing_newline=yes wrong_method=0 bad_samples=0 unknown_ids=0 wrong_platform=0 other_batches=0 batch0_done=3/121 missing=118  (<TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_atcoder_think_t1.0.jsonl)
+    gk_0_45/atcoder: MISSING <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_atcoder_think_t1.0.jsonl batch0_done=0/121
+    top_p_0_9/leetcode: MISSING <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_leetcode_think_t1.0.jsonl batch0_done=0/90
+    gk_0_45/leetcode: MISSING <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_leetcode_think_t1.0.jsonl batch0_done=0/90
+    INTEGRITY OK: files_with_problems=0 incomplete_files=4 require_complete=0
+[<IST>] STOP: 1 existing non-empty output file(s) for the requested configs (listed above); the runner would RESUME them by task_id. Re-run with ALLOW_EXISTING=1 if that is intended
+[<IST>] launcher exiting non-zero; nothing launched

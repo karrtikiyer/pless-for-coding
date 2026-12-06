@@ -1,0 +1,24 @@
+[<IST>] ==== launcher start pid=<PID> REPO=<TMP>/repo BRANCH=feat/pless-variants-mps DRY_RUN=0 PULL=0 ALLOW_EXISTING=0 seed=42 batch=0 lock=pidfile
+[<IST>] config order: top_p_0_9 gk_0_45
+[<IST>] no Ministral runner / msi_queue launcher running
+[<IST>] branch=feat/pless-variants-mps, tracked tree clean; HEAD before pull: <HEAD>
+[<IST>] pull skipped (PULL=0); using the checked-out code as-is
+[<IST>] HEAD matches EXPECT_HEAD (<HEAD>)
+[<IST>] pin: sha256 scripts/run_pless_variants_ministral_3b_lcb_cuda.py = <RUNNER_SHA> (matches expected)
+[<IST>] pin: sha256 bench/generator_vllm.py = <GENVLLM_SHA> (matches expected)
+[<IST>] versions: python=3.12.3 vllm=0.21.0 torch=2.11.0 flashinfer-python=0.5.2 flashinfer=MISSING transformers=5.8.1 (read from <TMP>/repo/.venv/bin/python)
+[<IST>] runner has every requested config; platform-major: atcoder[top_p_0_9 -> gk_0_45] then leetcode[top_p_0_9 -> gk_0_45]
+[<IST>] output top_p_0_9:atcoder: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_atcoder_think_t1.0.jsonl
+[<IST>] output gk_0_45:atcoder: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_atcoder_think_t1.0.jsonl
+[<IST>] output top_p_0_9:leetcode: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/top_p_0_9_leetcode_think_t1.0.jsonl
+[<IST>] output gk_0_45:leetcode: <TMP>/repo/results/pless_variants_cuda/mistralai--Ministral-3-3B-Reasoning-2512/LCB_v6_full1046/gk_0_45_leetcode_think_t1.0.jsonl
+[<IST>] ninja: <TMP>/repo/.venv/bin/ninja ; nvcc: <TMP>/cuda/bin/nvcc (launch PATH prefix <TMP>/cuda/bin:<TMP>/repo/.venv/bin)
+[<IST>] batch 0: atcoder=121 leetcode=90 (expected 121 / 90)
+[<IST>] no existing non-empty output for the requested configs
+[<IST>] GPU idle: no EngineCore, memory.used=5 MiB < 2000
+[<IST>] launch dir: <TMP>/repo/logs/msi_launch_<TS> (manifest.json, cmdline.txt, resume.sh, integrity_check.sh)
+[<IST>] launch: cd <TMP>/repo && nohup env CUDA_HOME=<TMP>/cuda PYTHONPATH=<TMP>/repo PYTHONUNBUFFERED=1 VLLM_USE_FLASHINFER_SAMPLER=1 PATH=<TMP>/cuda/bin:<TMP>/repo/.venv/bin:<PATH> <TMP>/repo/.venv/bin/python scripts/run_pless_variants_ministral_3b_lcb_cuda.py --model mistralai/Ministral-3-3B-Reasoning-2512 --dtype bfloat16 --gpu-memory-utilization 0.92 --max-model-len 37500 --n-samples 10 --max-new-tokens 35000 --configs top_p_0_9 gk_0_45 --full-dataset --batch 0 --budget-minutes inf --per-config-minutes inf --seed 42 >> <TMP>/repo/logs/ministral_fulldataset_batch0_top_p_0_9__gk_0_45.log 2>&1 < /dev/null &   (FULL_LOG byte offset before launch: 0)
+[<IST>] runner started: PID=<PID> log=<TMP>/repo/logs/ministral_fulldataset_batch0_top_p_0_9__gk_0_45.log; waiting <= 25 min for '^Engine ready in'
+[<IST>] launch verified: 'Engine ready in 1s' (PID=<PID> log=<TMP>/repo/logs/ministral_fulldataset_batch0_top_p_0_9__gk_0_45.log launch_dir=<TMP>/repo/logs/msi_launch_<TS>)
+[<IST>] HINT: progress/integrity (read-only): bash <TMP>/repo/logs/msi_launch_<TS>/integrity_check.sh ; resume: bash <TMP>/repo/logs/msi_launch_<TS>/resume.sh
+[<IST>] ==== launcher done (exit 0); not waiting for the run

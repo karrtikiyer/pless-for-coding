@@ -1,6 +1,17 @@
 #!/usr/bin/env bash
 # msi_launch_ministral_batch0.sh -- gated MSI launcher: Ministral-3-3B-Reasoning-2512, LCB v6 full1046,
-# BATCH 0, configs from CONFIGS (default "top_p_0_9 gk_0_45", in that order on the command line).
+# BATCH (default 0), configs from CONFIGS (default "top_p_0_9 gk_0_45", in that order on the command line).
+#
+# BATCH=N (^[0-9]+$, must have rows in batch_assignment.csv). BATCH=0 keeps EXPECT_ATCODER/EXPECT_LEETCODE
+# defaults 121/90; any other BATCH REQUIRES both explicitly (STOP if unset), checked against the CSV.
+# Launcher log, lock and runner log are named per batch (msi_launch_ministral_batch<N>.{log,lock},
+# ministral_fulldataset_batch<N>_<configs>.log), so batches never share a lock or log.
+# Pre-existing outputs (e.g. batch-0 records when launching batch 1/2; the runner APPENDS to them): with
+# ALLOW_EXISTING=1 (and not DRY_RUN) each non-empty one is first copied (cp -p) to
+# <launch dir>/preexisting_backup/, every copy's sha256 is checked against its source (mismatch or copy
+# failure -> STOP, nothing launched), and preexisting_outputs.sha256 (sha256sum format), preexisting_sizes.txt
+# (<bytes> <path>) and a read-only verify_preexisting_prefix.sh are written there. That script exits non-zero
+# unless the first <bytes> bytes of every recorded file still hash to the recorded sha256 (appends allowed).
 #
 # The runner (scripts/run_pless_variants_ministral_3b_lcb_cuda.py) is PLATFORM-MAJOR: AtCoder for every
 # config in CONFIGS order, then LeetCode for every config. Batch 0 = 121 AtCoder + 90 LeetCode tasks
@@ -20,7 +31,7 @@
 #   ff-only pull (PULL=1), HEAD == EXPECT_HEAD (REQUIRED); REQUIRED sha256 pins of the runner and
 #   bench/generator_vllm.py; venv python + vllm/torch/flashinfer present (versions logged; optional
 #   EXPECT_VLLM_VERSION / EXPECT_TORCH_VERSION / EXPECT_FLASHINFER_VERSION pins); ninja + nvcc on the launch
-#   PATH; batch-0 counts == EXPECT_ATCODER / EXPECT_LEETCODE; existing non-empty outputs for the requested
+#   PATH; batch-N counts == EXPECT_ATCODER / EXPECT_LEETCODE; existing non-empty outputs for the requested
 #   configs -> STOP unless ALLOW_EXISTING=1 (and they must pass the integrity check either way).
 # DRY_RUN=1 runs every read-only gate and prints the exact command; it never launches or writes a launch dir.
 # No smoke test (SMOKE=1 is refused, see the report in the commit / PR).
@@ -32,9 +43,13 @@
 #     EXPECT_GENVLLM_SHA256=d89df1e94ff564cb4f9b51b68276d377e0508267a1e6d8a9ef2224ab3f064410 \
 #     bash scripts/msi_launch_ministral_batch0.sh
 #   (same without DRY_RUN=1 to launch; tail -f logs/msi_launch_ministral_batch0.log)
+#   Batch 1 (batch 2: BATCH=2 EXPECT_LEETCODE=88), resuming files that hold batch-0 records:
+#   CONFIGS=pless_min2 BATCH=1 EXPECT_ATCODER=121 EXPECT_LEETCODE=90 ALLOW_EXISTING=1 EXPECT_HEAD=... \
+#     EXPECT_RUNNER_SHA256=... EXPECT_GENVLLM_SHA256=... bash scripts/msi_launch_ministral_batch0.sh
+#   (tail -f logs/msi_launch_ministral_batch1.log; later: bash <launch dir>/verify_preexisting_prefix.sh)
 # Stub-based tests: uv run pytest tests/test_msi_launch_ministral_batch0.py
 #
-# Overridable env: REPO BRANCH CONFIGS DRY_RUN PULL ALLOW_EXISTING EXPECT_HEAD EXPECT_RUNNER_SHA256
+# Overridable env: REPO BRANCH CONFIGS BATCH DRY_RUN PULL ALLOW_EXISTING EXPECT_HEAD EXPECT_RUNNER_SHA256
 #   EXPECT_GENVLLM_SHA256 EXPECT_VLLM_VERSION EXPECT_TORCH_VERSION EXPECT_FLASHINFER_VERSION EXPECT_ATCODER
 #   EXPECT_LEETCODE GPU_FREE_MIB GPU_WAIT_MAX_MINUTES LAUNCH_VERIFY_MINUTES POLL_SECONDS CUDA_HOME_VAL LOG_DIR
 #   PYTHON_BIN GIT_BIN NVIDIA_SMI_BIN PGREP_BIN FLOCK_BIN SETSID_BIN TIMEOUT_BIN NVSMI_TIMEOUT_SECONDS
@@ -56,8 +71,9 @@ EXPECT_GENVLLM_SHA256="${EXPECT_GENVLLM_SHA256:-}"
 EXPECT_VLLM_VERSION="${EXPECT_VLLM_VERSION:-}"
 EXPECT_TORCH_VERSION="${EXPECT_TORCH_VERSION:-}"
 EXPECT_FLASHINFER_VERSION="${EXPECT_FLASHINFER_VERSION:-}"
-EXPECT_ATCODER="${EXPECT_ATCODER:-121}"
-EXPECT_LEETCODE="${EXPECT_LEETCODE:-90}"
+BATCH_VALUE="${BATCH-0}"   # unset -> 0; set-but-empty -> STOP
+EXPECT_ATCODER="${EXPECT_ATCODER:-}"     # default 121 / 90 for BATCH=0 only (set below)
+EXPECT_LEETCODE="${EXPECT_LEETCODE:-}"
 GPU_FREE_MIB="${GPU_FREE_MIB:-2000}"
 GPU_WAIT_MAX_MINUTES="${GPU_WAIT_MAX_MINUTES:-0}"
 LAUNCH_VERIFY_MINUTES="${LAUNCH_VERIFY_MINUTES:-25}"
@@ -80,10 +96,10 @@ MODEL_SLUG="mistralai--Ministral-3-3B-Reasoning-2512"
 RUNNER="scripts/run_pless_variants_ministral_3b_lcb_cuda.py"
 GENVLLM="bench/generator_vllm.py"
 SEED_VALUE=42
-BATCH_VALUE=0
 N_SAMPLES=10
-QLOG="$LOG_DIR/msi_launch_ministral_batch0.log"
-LOCKFILE="$LOG_DIR/msi_launch_ministral_batch0.lock"
+[[ "$BATCH_VALUE" =~ ^[0-9]+$ ]] || { echo "STOP: BATCH must match ^[0-9]+\$ (got $(printf '%q' "$BATCH_VALUE")); nothing launched" >&2; exit 1; }
+QLOG="$LOG_DIR/msi_launch_ministral_batch${BATCH_VALUE}.log"
+LOCKFILE="$LOG_DIR/msi_launch_ministral_batch${BATCH_VALUE}.lock"
 TMPD=""
 LOCK_MODE=""
 
@@ -102,6 +118,12 @@ for flag in DRY_RUN PULL ALLOW_EXISTING SMOKE; do
   [[ "${!flag}" == 0 || "${!flag}" == 1 ]] || stop "$flag must be 0 or 1 (got $(printf '%q' "${!flag}"))"
 done
 [[ "$SMOKE" == 0 ]] || stop "SMOKE=1 is not supported by this launcher (a smoke run would share the stratified-60 output dir, where top_p_0_9 files may already exist and the runner would resume over them); run without SMOKE"
+if [[ "$BATCH_VALUE" == 0 ]]; then
+  EXPECT_ATCODER="${EXPECT_ATCODER:-121}"; EXPECT_LEETCODE="${EXPECT_LEETCODE:-90}"
+else
+  [[ -n "$EXPECT_ATCODER" ]] || stop "EXPECT_ATCODER is REQUIRED for BATCH=$BATCH_VALUE (no default; read the count from results/lcb_v6_full1046/batch_assignment.csv)"
+  [[ -n "$EXPECT_LEETCODE" ]] || stop "EXPECT_LEETCODE is REQUIRED for BATCH=$BATCH_VALUE (no default; read the count from results/lcb_v6_full1046/batch_assignment.csv)"
+fi
 local num
 for num in GPU_FREE_MIB EXPECT_ATCODER EXPECT_LEETCODE POLL_SECONDS NVSMI_TIMEOUT_SECONDS GIT_PULL_TIMEOUT_SECONDS; do
   [[ "${!num}" =~ ^[0-9]+$ ]] || stop "$num must be a non-negative integer (got $(printf '%q' "${!num}"))"
@@ -137,7 +159,7 @@ local CFG_LIST="${CFGS[*]}"
 local CFG_TAG; CFG_TAG="$(printf '%s__' "${CFGS[@]}")"; CFG_TAG="${CFG_TAG%__}"
 FULL_DIR="$REPO/results/pless_variants_cuda/$MODEL_SLUG/LCB_v6_full1046"
 BATCH_CSV="$REPO/results/lcb_v6_full1046/batch_assignment.csv"
-FULL_LOG="$LOG_DIR/ministral_fulldataset_batch0_${CFG_TAG}.log"
+FULL_LOG="$LOG_DIR/ministral_fulldataset_batch${BATCH_VALUE}_${CFG_TAG}.log"
 LAUNCH_PREFIX="$CUDA_HOME_VAL/bin:$REPO/.venv/bin"
 LAUNCH_PATH="$LAUNCH_PREFIX:$PATH"
 RUNNER_PAT="$(scoped 'run_pless_variants_ministral_3b_lcb_cuda\.py')"
@@ -160,7 +182,7 @@ else
   fi
   LOCK_MODE=pidfile
 fi
-TMPD="$(mktemp -d "${TMPDIR:-/tmp}/msi_launch_b0.XXXXXX")" || stop "mktemp failed"
+TMPD="$(mktemp -d "${TMPDIR:-/tmp}/msi_launch_b${BATCH_VALUE}.XXXXXX")" || stop "mktemp failed"
 
 log "==== launcher start pid=$$ REPO=$REPO BRANCH=$BRANCH DRY_RUN=$DRY_RUN PULL=$PULL ALLOW_EXISTING=$ALLOW_EXISTING seed=$SEED_VALUE batch=$BATCH_VALUE lock=$LOCK_MODE"
 log "config order: $CFG_LIST"
@@ -268,22 +290,23 @@ nvcc="$( PATH="$LAUNCH_PATH"; command -v nvcc || true )"
 [[ -n "$nvcc" ]] || stop "nvcc not found on the launch PATH (prefix $LAUNCH_PREFIX); FlashInfer JIT needs it"
 log "ninja: $ninja ; nvcc: $nvcc (launch PATH prefix $LAUNCH_PREFIX)"
 
-# ---------------------------------------------------------------- 7. batch-0 id file + counts
+# ---------------------------------------------------------------- 7. batch id file + counts
 [[ -f "$BATCH_CSV" ]] || stop "batch assignment CSV missing: $BATCH_CSV"
 local bc n_at n_lc
 bc="$("$PYTHON_BIN" -I -c 'import csv, sys
 c = {"atcoder": 0, "leetcode": 0}
 for r in csv.DictReader(open(sys.argv[1])):
-    if r["batch"].strip() == "0" and r["platform"] in c:
+    if r["batch"].strip() == sys.argv[2] and r["platform"] in c:
         c[r["platform"]] += 1
-print(c["atcoder"], c["leetcode"])' "$BATCH_CSV" 2>&1)" || stop "could not read $BATCH_CSV: $bc"
+print(c["atcoder"], c["leetcode"])' "$BATCH_CSV" "$BATCH_VALUE" 2>&1)" || stop "could not read $BATCH_CSV: $bc"
 n_at="${bc% *}"; n_lc="${bc#* }"
-local bmsg="batch 0: atcoder=$n_at leetcode=$n_lc (expected $EXPECT_ATCODER / $EXPECT_LEETCODE)"
+[[ "$n_at" != 0 || "$n_lc" != 0 ]] || stop "batch $BATCH_VALUE has no rows in $BATCH_CSV (atcoder=0 leetcode=0)"
+local bmsg="batch $BATCH_VALUE: atcoder=$n_at leetcode=$n_lc (expected $EXPECT_ATCODER / $EXPECT_LEETCODE)"
 [[ "$n_at" == "$EXPECT_ATCODER" && "$n_lc" == "$EXPECT_LEETCODE" ]] || stop "$bmsg"
 log "$bmsg"
 
 # ---------------------------------------------------------------- 8. existing outputs
-write_integrity_py "$TMPD/integrity_check.py"
+write_integrity_py "$TMPD/integrity_check.py" "$BATCH_VALUE"
 local nonempty=0 ic_out ic_rc
 for i in "${!OUTS[@]}"; do
   if [[ -s "${OUTS[$i]}" ]]; then nonempty=$((nonempty+1))
@@ -317,6 +340,9 @@ LDIR="$LOG_DIR/msi_launch_$TS"
 if [[ "$DRY_RUN" == "1" ]]; then
   log "DRY: would run: $CMDLINE"
   log "DRY: would write $LDIR/{manifest.json,cmdline.txt,resume.sh,integrity_check.sh,integrity_check.py,launched.txt}"
+  if (( nonempty > 0 )); then
+    log "DRY: would back up $nonempty pre-existing output(s) (cp -p + sha256 check) to $LDIR/preexisting_backup/ and write $LDIR/{preexisting_outputs.sha256,preexisting_sizes.txt,verify_preexisting_prefix.sh}"
+  fi
   log "DRY: would wait <= ${LAUNCH_VERIFY_MINUTES} min for a new '^Engine ready in' line in $FULL_LOG"
   log "==== DRY RUN complete (exit 0); nothing launched."
   exit 0
@@ -326,6 +352,7 @@ fi
 "$PGREP_BIN" -f "$RUNNER_PAT" >/dev/null 2>&1 && stop "a Ministral runner appeared meanwhile -- refusing to launch a second"
 mkdir "$LDIR" 2>/dev/null || stop "cannot create launch dir $LDIR (exists?)"
 local START_IST; START_IST="$(ist)"
+(( nonempty > 0 )) && backup_preexisting   # STOPs (nothing launched) on any copy / sha256 failure
 printf '%s\n' "$CMDLINE" > "$LDIR/cmdline.txt" || stop "cannot write $LDIR/cmdline.txt"
 cp "$TMPD/integrity_check.py" "$LDIR/integrity_check.py" || stop "cannot write $LDIR/integrity_check.py"
 write_integrity_sh "$LDIR/integrity_check.sh" "$LDIR/integrity_check.py" || stop "cannot write $LDIR/integrity_check.sh"
@@ -433,6 +460,55 @@ wait_gpu_idle() {  # single check when GPU_WAIT_MAX_MINUTES=0, else poll up to t
     sleep "$POLL_SECONDS"
   done
 }
+backup_preexisting() {  # byte-for-byte backup of every non-empty requested output + prefix verifier
+  local B="$LDIR/preexisting_backup" i src dst s_src s_dst nb n=0 checks=""
+  mkdir "$B" || stop "cannot create $B"
+  : > "$LDIR/preexisting_outputs.sha256" || stop "cannot write $LDIR/preexisting_outputs.sha256"
+  : > "$LDIR/preexisting_sizes.txt" || stop "cannot write $LDIR/preexisting_sizes.txt"
+  for i in "${!OUTS[@]}"; do
+    src="${OUTS[$i]}"
+    [[ -s "$src" ]] || continue
+    dst="$B/$(basename "$src")"
+    cp -p "$src" "$dst" || stop "backup copy failed: $src -> $dst"
+    s_src="$(sha256_of "$src")"; s_dst="$(sha256_of "$dst")"
+    [[ -n "$s_src" && "$s_src" == "$s_dst" ]] || stop "backup sha256 mismatch: $src ($s_src) vs $dst ($s_dst)"
+    nb="$(wc -c < "$dst" | tr -d ' ')"
+    chmod a-w "$dst" || stop "cannot make $dst read-only"
+    printf '%s  %s\n' "$s_src" "$src" >> "$LDIR/preexisting_outputs.sha256" || stop "cannot write $LDIR/preexisting_outputs.sha256"
+    printf '%s %s\n' "$nb" "$src" >> "$LDIR/preexisting_sizes.txt" || stop "cannot write $LDIR/preexisting_sizes.txt"
+    log "backup: $src ($nb bytes, sha256 $s_src) -> $dst (sha256 verified)"
+    checks+="check $s_src $nb $(printf '%q' "$src")"$'\n'
+    n=$((n+1))
+  done
+  write_prefix_verify "$LDIR/verify_preexisting_prefix.sh" "$checks" || stop "cannot write $LDIR/verify_preexisting_prefix.sh"
+  chmod a-w "$LDIR/preexisting_outputs.sha256" "$LDIR/preexisting_sizes.txt" || stop "cannot make the backup records read-only"
+  log "backed up $n pre-existing output(s) to $B; check later: bash $LDIR/verify_preexisting_prefix.sh"
+}
+write_prefix_verify() {  # $1 path, $2 check lines ("check <sha256> <bytes> <%q path>", one per file)
+  {
+    printf '%s\n' '#!/usr/bin/env bash'
+    printf '# Read-only check that every output that existed before the batch-%s launch (%s) still starts\n' "$BATCH_VALUE" "$CFG_LIST"
+    printf '# with its pre-launch bytes (the runner only APPENDS records). Backups: %s/preexisting_backup/\n' "$LDIR"
+    printf '# Generated by scripts/msi_launch_ministral_batch0.sh at %s; HEAD=%s. Exit 1 on any mismatch.\n' "$(ist)" "$HEAD_SHA"
+    cat <<'EOF'
+set -u
+sha() { if command -v sha256sum >/dev/null 2>&1; then sha256sum | awk '{print $1}'; else shasum -a 256 | awk '{print $1}'; fi; }
+bad=0
+check() {  # $1 sha256 of the first $2 bytes, $3 path
+  local cur got
+  if [[ ! -f "$3" ]]; then echo "FAIL missing: $3"; bad=1; return; fi
+  cur="$(wc -c < "$3" | tr -d ' ')"
+  if (( cur < $2 )); then echo "FAIL truncated: $3 is $cur bytes < recorded $2"; bad=1; return; fi
+  got="$(head -c "$2" "$3" | sha)"
+  if [[ "$got" != "$1" ]]; then echo "FAIL prefix changed: $3 first $2 bytes sha256 $got != $1"; bad=1; return; fi
+  echo "OK $3: first $2 bytes unchanged (now $cur bytes)"
+}
+EOF
+    printf '%s' "$2"
+    printf '%s\n' 'if (( bad )); then echo "PREFIX CHECK FAILED"; exit 1; fi' 'echo "PREFIX CHECK OK"'
+  } > "$1" || return 1
+  chmod 0555 "$1"
+}
 # Integrity arguments: csv, n_samples, then (config, platform, path) triples in launch order.
 integrity_args() {
   local i
@@ -444,15 +520,15 @@ run_integrity() {  # $1 integrity_check.py (launcher-side, before the launch dir
   while IFS= read -r line; do a+=( "$line" ); done < <(integrity_args)
   "$PYTHON_BIN" -I "$1" "${a[@]}"
 }
-write_integrity_py() {  # $1 path; stdlib-only, read-only checker
-  cat > "$1" <<'PY'
-"""Read-only integrity / progress check of the Ministral full1046 batch-0 outputs.
+write_integrity_py() {  # $1 path, $2 batch id (digits; substituted for @B@); stdlib-only, read-only checker
+  sed "s/@B@/$2/g" > "$1" <<'PY'
+"""Read-only integrity / progress check of the Ministral full1046 batch-@B@ outputs.
 
 argv: batch_assignment.csv n_samples (config platform path)...
 Per (config, platform): lines, distinct task_ids, unparseable, duplicated, trailing newline, wrong
 method, wrong sample count, ids unknown to the CSV or of the other platform (problems), records of
-other batches (tolerated: the full1046 files are shared by all batches), batch-0 done / missing.
-Exit 1 on any problem; with REQUIRE_COMPLETE=1 also when any batch-0 id is missing.
+other batches (tolerated: the full1046 files are shared by all batches), batch-@B@ done / missing.
+Exit 1 on any problem; with REQUIRE_COMPLETE=1 also when any batch-@B@ id is missing.
 """
 import csv
 import json
@@ -468,9 +544,9 @@ with open(csv_path) as f:
         batch_of[r["task_id"]] = r["batch"].strip()
 problems = incomplete = 0
 for cfg, plat, path in triples:
-    want = {t for t, p in plat_of.items() if p == plat and batch_of[t] == "0"}
+    want = {t for t, p in plat_of.items() if p == plat and batch_of[t] == "@B@"}
     if not os.path.exists(path):
-        print(f"{cfg}/{plat}: MISSING {path} batch0_done=0/{len(want)}")
+        print(f"{cfg}/{plat}: MISSING {path} batch@B@_done=0/{len(want)}")
         incomplete += 1
         continue
     data = open(path, "rb").read()
@@ -492,13 +568,13 @@ for cfg, plat, path in triples:
         (dups if t in seen else seen).add(t)
     unknown = sorted(t for t in seen if t not in plat_of)
     wrong_plat = sorted(t for t in seen if t in plat_of and plat_of[t] != plat)
-    other = sorted(t for t in seen if t in plat_of and plat_of[t] == plat and batch_of[t] != "0")
+    other = sorted(t for t in seen if t in plat_of and plat_of[t] == plat and batch_of[t] != "@B@")
     done = want & seen
     missing = len(want) - len(done)
     print(f"{cfg}/{plat}: lines={len(ids) + bad} distinct={len(seen)} unparseable={bad} duplicated={len(dups)} "
           f"trailing_newline={trailing} wrong_method={wrong_method} bad_samples={bad_samples} "
           f"unknown_ids={len(unknown)} wrong_platform={len(wrong_plat)} other_batches={len(other)} "
-          f"batch0_done={len(done)}/{len(want)} missing={missing}  ({path})")
+          f"batch@B@_done={len(done)}/{len(want)} missing={missing}  ({path})")
     if dups:
         print(f"  duplicated (<=10): {sorted(dups)[:10]}")
     if unknown or wrong_plat:
@@ -521,10 +597,10 @@ integrity_cmd() {  # the full checker command line, %q-quoted; $1 = path of inte
 write_integrity_sh() {  # $1 path, $2 integrity_check.py
   cat > "$1" <<EOF
 #!/usr/bin/env bash
-# Read-only integrity / progress check of the Ministral full1046 batch-0 run ($CFG_LIST).
+# Read-only integrity / progress check of the Ministral full1046 batch-$BATCH_VALUE run ($CFG_LIST).
 # Generated by scripts/msi_launch_ministral_batch0.sh at $(ist); HEAD=$HEAD_SHA
 # Exit 1 on problems (unparseable / duplicate / missing trailing newline / wrong method / wrong sample count /
-# unknown ids); REQUIRE_COMPLETE=1 also fails while any batch-0 id is missing.
+# unknown ids); REQUIRE_COMPLETE=1 also fails while any batch-$BATCH_VALUE id is missing.
 $(integrity_cmd "$2")
 EOF
   chmod +x "$1"
@@ -540,7 +616,7 @@ write_resume() {  # $1 path
                printf ' %q' "${CMD[@]}"; printf ' >> %q 2>&1 < /dev/null &' "$FULL_LOG" )"
   cat > "$1" <<EOF
 #!/usr/bin/env bash
-# Resume the Ministral full1046 batch-0 run ($CFG_LIST); the runner resumes by task_id.
+# Resume the Ministral full1046 batch-$BATCH_VALUE run ($CFG_LIST); the runner resumes by task_id.
 # Generated by scripts/msi_launch_ministral_batch0.sh at $(ist); HEAD=$HEAD_SHA
 # Refuses if: a Ministral runner / msi_queue launcher is running, HEAD or the pinned sha256s changed, the
 # integrity check reports problems, the GPU is busy (FORCE=1 overrides only the GPU check), or existing
@@ -572,7 +648,7 @@ write_manifest() {  # $1 path. Values as argv; the environment snapshot is read 
     "sha256.$RUNNER=$got_r" "sha256.$GENVLLM=$got_g"
     "versions.python=$V_PY" "versions.vllm=$V_VLLM" "versions.torch=$V_TORCH" "versions.flashinfer-python=$V_FI"
     "versions.flashinfer=$V_FI2" "versions.transformers=$V_TF" "python_bin=$PYTHON_BIN" "ninja=$ninja" "nvcc=$nvcc"
-    "launch_path_prefix=$LAUNCH_PREFIX" "batch0_counts.atcoder=$n_at" "batch0_counts.leetcode=$n_lc"
+    "launch_path_prefix=$LAUNCH_PREFIX" "batch${BATCH_VALUE}_counts.atcoder=$n_at" "batch${BATCH_VALUE}_counts.leetcode=$n_lc"
     "command=$CMDLINE" "allow_existing=$ALLOW_EXISTING" "hostname=$(hostname 2>/dev/null || echo '?')" )
   local c i
   for c in "${CFGS[@]}"; do kv+=( "configs[]=$c" ); done
@@ -585,10 +661,11 @@ for kv in sys.argv[2:]:
     if k.endswith("[]"):
         m.setdefault(k[:-2], []).append(v)
         continue
-    if k in ("seed", "batch") or k.startswith("batch0_counts."):
-        v = int(v)
     head, _, rest = k.partition(".")
-    if rest and head in ("sha256", "versions", "batch0_counts"):
+    counts = re.fullmatch(r"batch[0-9]+_counts", head) is not None
+    if k in ("seed", "batch") or (rest and counts):
+        v = int(v)
+    if rest and (head in ("sha256", "versions") or counts):
         m.setdefault(head, {})[rest] = v
     else:
         m[k] = v

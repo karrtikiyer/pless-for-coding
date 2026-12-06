@@ -654,3 +654,228 @@ def test_bash_3_2_portability(env):
     r = subprocess.run(["/bin/bash", str(L / "integrity_check.sh")], capture_output=True, text=True)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "unbound variable" not in _qlog(env["repo"]) + r.stderr
+
+
+# ---------------------------------------------------------------- golden: default (BATCH unset) path
+# Captured from the launcher BEFORE the BATCH generalization (sha256 fd6efd34...98a3). Regenerate only on a
+# deliberate default-path change: MSI_GOLDEN_UPDATE=1 uv run pytest -k golden
+GOLDEN = ROOT / "tests/golden/msi_launch_ministral_batch0"
+SNAP_KEEP = {"CUDA_HOME", "PYTHONPATH", "PYTHONUNBUFFERED", "VLLM_USE_FLASHINFER_SAMPLER", "HF_HOME"}
+
+
+def _norm(text: str, env) -> str:
+    e = env["env"]
+    for k, v in ((e["EXPECT_HEAD"], "<HEAD>"), (e["EXPECT_RUNNER_SHA256"], "<RUNNER_SHA>"),
+                 (e["EXPECT_GENVLLM_SHA256"], "<GENVLLM_SHA>"), (e["PATH"], "<PATH>"),
+                 (str(env["tmp"].resolve()), "<TMP>"), (str(env["tmp"]), "<TMP>")):
+        text = text.replace(k, v)
+    text = re.sub(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} IST", "<IST>", text)
+    text = re.sub(r"msi_launch_\d{8}_\d{6}", "msi_launch_<TS>", text)
+    text = re.sub(r"(pid=|PID=|PID )\d+", r"\1<PID>", text)
+    return text
+
+
+def _golden(name: str, text: str) -> None:
+    p = GOLDEN / name
+    if os.environ.get("MSI_GOLDEN_UPDATE") == "1":
+        p.parent.mkdir(parents=True, exist_ok=True); p.write_text(text)
+    assert p.exists(), f"golden {p} missing"
+    assert text == p.read_text(), f"default-path output drifted from golden {name}"
+
+
+def test_golden_default_dry_run(env):
+    r = _run(env["env"], DRY_RUN="1")
+    assert r.returncode == 0, _qlog(env["repo"])
+    _golden("dry_run.qlog", _norm(_qlog(env["repo"]), env))
+    _golden("dry_run.logs_ls", "\n".join(sorted(p.name for p in (env["repo"] / "logs").iterdir())) + "\n")
+
+
+def test_golden_default_existing_refused(env):
+    full = env["full"]; full.mkdir(parents=True)
+    at = _batch0_ids(env["repo"], "atcoder")
+    (full / "top_p_0_9_atcoder_think_t1.0.jsonl").write_text("".join(_rec("top_p_0_9", t) for t in at[:3]))
+    r = _run(env["env"])
+    assert r.returncode != 0
+    _golden("existing_refused.qlog", _norm(_qlog(env["repo"]), env))
+
+
+def test_golden_default_stub_launch(env):
+    repo = env["repo"]
+    L = _launch(env)
+    _golden("launch.qlog", _norm(_qlog(repo), env))
+    _golden("launch.logs_ls", "\n".join(sorted(_norm(p.name, env) for p in (repo / "logs").iterdir())) + "\n")
+    _golden("launch.ldir_ls", "\n".join(sorted(p.name for p in L.iterdir())) + "\n")
+    for f in ("cmdline.txt", "resume.sh", "integrity_check.sh", "integrity_check.py", "launched.txt"):
+        _golden(f"launch.{f}", _norm((L / f).read_text(), env))
+    man = json.loads((L / "manifest.json").read_text())
+    man["env_snapshot"] = [x for x in man["env_snapshot"] if x.split("=", 1)[0] in SNAP_KEEP]
+    man["hostname"] = "<HOST>"
+    _golden("launch.manifest.json", _norm(json.dumps(man, indent=2) + "\n", env))
+
+
+# ---------------------------------------------------------------- BATCH 1/2 + pre-existing output backup
+B1 = {"BATCH": "1", "CONFIGS": "pless_min2", "EXPECT_ATCODER": "121", "EXPECT_LEETCODE": "90"}
+
+
+def _qlog_b(repo: Path, n: int) -> str:
+    p = repo / f"logs/msi_launch_ministral_batch{n}.log"
+    return p.read_text() if p.exists() else ""
+
+
+def _stop_b(env, needle: str, n_log: int = 1, **extra) -> str:
+    r = _run(env["env"], **extra)
+    log = _qlog_b(env["repo"], n_log) + r.stdout + r.stderr
+    assert r.returncode != 0, log
+    assert "STOP:" in log and needle in log, log
+    assert "nothing launched" in log
+    _assert_nothing_launched(env)
+    for p in (env["repo"] / "logs").glob("*.log") if (env["repo"] / "logs").exists() else []:
+        assert "STUBARGS" not in p.read_text()
+    return log
+
+
+@pytest.mark.parametrize("batch,lc", [("1", "90"), ("2", "88")])
+def test_batch_n_dry_run_passes_gates(env, batch, lc):
+    repo = env["repo"]
+    r = _run(env["env"], DRY_RUN="1", **{**B1, "BATCH": batch, "EXPECT_LEETCODE": lc})
+    log = _qlog_b(repo, int(batch))
+    assert r.returncode == 0, log + r.stderr
+    assert f"batch={batch} lock=" in log
+    assert f"batch {batch}: atcoder=121 leetcode={lc} (expected 121 / {lc})" in log
+    line = next(l for l in log.splitlines() if "DRY: would run:" in l)
+    assert f"--configs pless_min2 --full-dataset --batch {batch} --budget-minutes inf" in line
+    assert f">> {repo}/logs/ministral_fulldataset_batch{batch}_pless_min2.log" in line
+    assert not (repo / QLOG).exists()  # never writes the batch-0 launcher log
+    _assert_nothing_launched(env)
+
+
+@pytest.mark.parametrize("drop", ["EXPECT_ATCODER", "EXPECT_LEETCODE"])
+def test_batch_n_requires_explicit_expect(env, drop):
+    extra = {k: v for k, v in B1.items() if k != drop}
+    _stop_b(env, f"{drop} is REQUIRED for BATCH=1", DRY_RUN="1", **extra)
+
+
+@pytest.mark.parametrize("bad", ["abc", "", "-1", "1 ", "1;id"])
+def test_batch_malformed(env, bad):
+    r = _run(env["env"], DRY_RUN="1", **{**B1, "BATCH": bad})
+    out = r.stdout + r.stderr
+    assert r.returncode != 0 and "STOP: BATCH must match" in out and "nothing launched" in out, out
+    assert not list((env["repo"] / "logs").glob("msi_launch_ministral_batch*")) if (env["repo"] / "logs").exists() else True
+    _assert_nothing_launched(env)
+
+
+def test_batch_absent_from_csv(env):
+    _stop_b(env, "batch 9 has no rows in", n_log=9, DRY_RUN="1", **{**B1, "BATCH": "9"})
+
+
+def test_batch_n_wrong_expect(env):
+    _stop_b(env, "batch 1: atcoder=121 leetcode=90 (expected 121 / 88)", DRY_RUN="1",
+            **{**B1, "EXPECT_LEETCODE": "88"})
+
+
+def test_batch_n_lock_is_per_batch(env):
+    (env["repo"] / "logs").mkdir()
+    holder = subprocess.Popen(["sleep", "30"])
+    try:
+        (env["repo"] / "logs/msi_launch_ministral_batch1.lock").write_text(f"{holder.pid}\n")
+        _stop_b(env, "msi_launch_ministral_batch1.lock", DRY_RUN="1", **B1)
+        (env["repo"] / "logs/msi_launch_ministral_batch1.lock").unlink()
+        (env["repo"] / "logs/msi_launch_ministral_batch0.lock").write_text(f"{holder.pid}\n")
+        r = _run(env["env"], DRY_RUN="1", **B1)  # a batch-0 launcher does not block batch 1
+        assert r.returncode == 0, _qlog_b(env["repo"], 1)
+    finally:
+        holder.kill()
+
+
+def _seed_batch0(env, cfg: str = "pless_min2", n_at: int = 5, n_lc: int = 4) -> dict[Path, bytes]:
+    full = env["full"]; full.mkdir(parents=True, exist_ok=True)
+    out = {}
+    for plat, n in (("atcoder", n_at), ("leetcode", n_lc)):
+        p = full / f"{cfg}_{plat}_think_t1.0.jsonl"
+        p.write_text("".join(_rec(cfg, t) for t in _batch0_ids(env["repo"], plat)[:n]))
+        out[p] = p.read_bytes()
+    return out
+
+
+def test_batch_n_existing_refused_without_allow(env):
+    _seed_batch0(env)
+    _stop_b(env, "ALLOW_EXISTING=1", **B1)
+
+
+def test_dry_run_with_existing_writes_nothing(env):
+    before = _seed_batch0(env)
+    r = _run(env["env"], DRY_RUN="1", ALLOW_EXISTING="1", **B1)
+    log = _qlog_b(env["repo"], 1)
+    assert r.returncode == 0, log
+    assert "DRY: would back up 2 pre-existing output(s)" in log
+    _assert_nothing_launched(env)
+    assert not list(env["tmp"].rglob("preexisting*")) and not list(env["tmp"].rglob("verify_preexisting_prefix.sh"))
+    assert {p: p.read_bytes() for p in before} == before
+
+
+def _verify(L: Path) -> subprocess.CompletedProcess:
+    return subprocess.run([BASH, str(L / "verify_preexisting_prefix.sh")], capture_output=True, text=True, timeout=60)
+
+
+@pytest.mark.parametrize("batch_env", [B1, {"CONFIGS": "pless_min2"}], ids=["batch1", "batch0"])
+def test_allow_existing_backs_up_and_prefix_verify(env, batch_env):
+    repo = env["repo"]
+    n = int(batch_env.get("BATCH", "0"))
+    before = _seed_batch0(env)
+    r = _run(env["env"], STUB_SLEEP="1", ALLOW_EXISTING="1", **batch_env)
+    log = _qlog_b(repo, n)
+    assert r.returncode == 0, log + r.stderr
+    flog = repo / f"logs/ministral_fulldataset_batch{n}_pless_min2.log"
+    _wait(flog, "STUBDONE")
+    assert f"--batch {n} " in flog.read_text()
+    L = _launch_dirs(repo)[0]
+    bk = L / "preexisting_backup"
+    assert sorted(p.name for p in bk.iterdir()) == sorted(p.name for p in before)
+    sha_lines, size_lines = [], []
+    for src, data in before.items():
+        cp = bk / src.name
+        assert cp.read_bytes() == data and cp.stat().st_mtime == src.stat().st_mtime  # cp -p
+        sha_lines.append(f"{hashlib.sha256(data).hexdigest()}  {src}")
+        size_lines.append(f"{len(data)} {src}")
+    assert sorted((L / "preexisting_outputs.sha256").read_text().splitlines()) == sorted(sha_lines)
+    assert sorted((L / "preexisting_sizes.txt").read_text().splitlines()) == sorted(size_lines)
+    vs = L / "verify_preexisting_prefix.sh"
+    assert not os.access(vs, os.W_OK) and not (vs.stat().st_mode & 0o222)
+    assert "backed up 2 pre-existing output(s)" in log
+    v = _verify(L); assert v.returncode == 0, v.stdout + v.stderr
+    # appending (what the runner does) keeps the prefix
+    at, lc = (_batch0_ids(repo, "atcoder"), _batch0_ids(repo, "leetcode"))
+    p_at = next(p for p in before if "atcoder" in p.name)
+    p_lc = next(p for p in before if "leetcode" in p.name)
+    with p_at.open("a") as f:
+        f.write(_rec("pless_min2", _other_batch_ids(repo, "atcoder")[0]))
+    v = _verify(L); assert v.returncode == 0, v.stdout + v.stderr
+    # altering an existing byte fails
+    d = bytearray(p_at.read_bytes()); i = d.index(b'"samples"'); d[i + 1] = ord("S"); p_at.write_bytes(bytes(d))
+    v = _verify(L); assert v.returncode != 0 and str(p_at) in v.stdout + v.stderr, v.stdout + v.stderr
+    p_at.write_bytes(before[p_at])
+    v = _verify(L); assert v.returncode == 0, v.stdout + v.stderr
+    # truncation fails
+    p_lc.write_bytes(before[p_lc][:-10])
+    v = _verify(L); assert v.returncode != 0 and str(p_lc) in v.stdout + v.stderr
+    p_lc.unlink()
+    v = _verify(L); assert v.returncode != 0
+    assert at and lc
+
+
+@pytest.mark.parametrize("mode", ["fail", "corrupt"])
+def test_backup_failure_stops_before_launch(env, mode):
+    repo, tmp = env["repo"], env["tmp"]
+    before = _seed_batch0(env)
+    cpd = tmp / "cpstub"; cpd.mkdir()
+    body = {"fail": 'if [[ "$1" == -p ]]; then echo "cp: boom" >&2; exit 1; fi\n',
+            "corrupt": 'if [[ "$1" == -p ]]; then /bin/cp "$@" || exit 1; printf x >> "${@: -1}"; exit 0; fi\n'}[mode]
+    (cpd / "cp").write_text("#!/usr/bin/env bash\n" + body + 'exec /bin/cp "$@"\n'); (cpd / "cp").chmod(0o755)
+    r = _run(env["env"], STUB_SLEEP="1", ALLOW_EXISTING="1", PATH=f"{cpd}:{env['env']['PATH']}", **B1)
+    log = _qlog_b(repo, 1) + r.stdout + r.stderr
+    assert r.returncode != 0 and "STOP:" in log and "nothing launched" in log, log
+    assert ("backup copy failed" if mode == "fail" else "backup sha256 mismatch") in log, log
+    assert not (repo / "logs/ministral_fulldataset_batch1_pless_min2.log").exists()
+    for L in _launch_dirs(repo):
+        assert not (L / "launched.txt").exists() and not (L / "verify_preexisting_prefix.sh").exists()
+    assert {p: p.read_bytes() for p in before} == before
