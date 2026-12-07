@@ -151,5 +151,36 @@ unseeded plain p-less 16.08%); both logs contain `[sampler] method=pless_min2 ->
 provenance (todos E36), per-request seeds not confirmed, cosmetic wording in the gpu0 launch note. CodeBLEU write-back for this file was done after backing up its
 metrics JSON to `metrics/metrics_pre_codebleu_20261204/`.
 
-DeepSeek-R1-Distill-Llama-8B `pless_min2` (todos A86) was launched on both GPUs on 2026-12-04 18:18 IST and is still running; its results
-will be added here.
+DeepSeek-R1-Distill-Llama-8B `pless_min2` (todos A86): see §6.
+
+## 6. Seeded DeepSeek-R1-Distill-Llama-8B `pless_min2`, added 2026-12-06
+
+Same recipe as §1 (GPU2, `MAX_MODEL_LEN=40960`, runs 2026-12-04 18:18 IST → 12-06 18:50 / 19:04 IST, ~48.7 h per half, HEAD
+`4dcc707534d06f9e6770059812ec950e44539c00`, seed 42, both halves `DONE rc=0`, no resume). Merged file
+`…/_cf_interview_748_seeded/deepseek-ai--DeepSeek-R1-Distill-Llama-8B/…/pless_min2_think_t1.0_t1.0.jsonl`, sha256
+`00a375ea1284d5766896c60a63a0f9dd95c1348435c7dd555241c0156e41daf6` (halves `ec56760b…1a03` even, `7f82b810…3c60` odd).
+
+| config | pass@1 | pass@3 | pass@5 | pass@8 | pass@10 | cov@0.7 | exec timeouts | no end-of-think | termination % | mean tokens | cb_div (scored tasks) | cb_div (common-4, n=434) |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| seeded pless_min2 | 46.62 | 59.90 | 64.17 | 67.42 | 68.85 | 40.51 | 81 (1.08%) | 26 | 99.65 | 9,559 | 0.4957 (465) | 0.4890 |
+| seeded effk_nofloor | 48.24 | 61.68 | 65.87 | 68.93 | 70.19 | 42.25 | 108 (1.44%) | 63 | 99.16 | 9,379 | 0.4938 (482) | 0.4843 |
+| seeded top-p 0.9 | 47.97 | 61.68 | 65.91 | 68.88 | 70.05 | 41.98 | 101 (1.35%) | 5 | 99.93 | 9,503 | 0.4999 (484) | 0.4900 |
+| seeded G_k 0.35 | 47.58 | 60.85 | 64.86 | 67.85 | 69.12 | 42.91 | 103 (1.38%) | 1 | 99.99 | 9,732 | 0.5119 (473) | 0.5062 |
+| unseeded plain p-less (older, mixed engines) | 38.25 | 51.58 | 56.11 | 59.64 | 61.10 | 33.56 | 24 (0.32%) | 3,515 | 53.01 | 18,141 | — | — |
+
+Paired pass@1 contrasts of `pless_min2` (pp, task bootstrap 5000 / seed 42, 95% CI; permutation p on per-task correct counts):
+vs seeded top-p 0.9 **−1.35 [−2.39, −0.33]** (165/207/376, p 0.012); vs seeded effk_nofloor **−1.62 [−2.62, −0.64]** (160/203/385, p 0.002);
+vs seeded G_k 0.35 **−0.96 [−1.99, +0.11]** (173/185/390, p 0.075); vs UNSEEDED plain p-less **+8.37 [+7.03, +9.69]** (302/90/356, p < 0.0001).
+Holm over the three seeded contrasts ≈ 0.006 (effk_nofloor), 0.024 (top-p), 0.075 (G_k) — family and test not pre-registered.
+Versus seeded top-p 0.9 at higher k: pass@3 −1.78 [−2.95, −0.69], pass@5 −1.74 [−3.10, −0.47], pass@8 −1.46 [−3.14, +0.12], pass@10 −1.20 [−3.21, +0.67].
+
+Cross-model summary of `pless_min2 − seeded top-p 0.9` (pass@1): Qwen3-8B −0.19 pp [−0.99, +0.61] (tie); DeepSeek-8B −1.35 pp [−2.39, −0.33]
+(below). The floor repairs plain p-less on both models (Qwen +5.98, DeepSeek +8.37 vs the older unseeded plain p-less, which is not like-for-like) but
+reaches the standard top-p 0.9 default only on Qwen. A "two-token floor is enough" claim is therefore not supported across both models. Unverified
+hypothesis: the Σpᵢ² threshold prunes useful tokens at moderate-entropy steps on DeepSeek, where a floor of 2 does not help; not tested.
+
+Validator (raw records): PASS-with-flags — 748/748 tasks fully distinct traces, no trace identical to any peer trace; `</think>` text check and
+token-id (128014) check agree; repetition probe 0.35% (effk_nofloor 0.90%, top-p 0.05%, G_k 0.00%, unseeded plain p-less 46.91%); both logs contain
+`[sampler] method=pless_min2 -> … pless_min2_mask_logits`; flags: near-cap token counts approximate (the local tokenizer class differs from the run's),
+unseeded older plain-p-less baseline, cosmetic wrapper banner "Qwen3-8B". CodeBLEU write-back: metrics JSON backed up to
+`metrics/metrics_pre_codebleu_20261206/`; scored tasks = tasks with ≥2 correct samples (465).
